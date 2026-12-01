@@ -80,6 +80,17 @@ export const projects = [
     github: 'StevenWidinata/sketchy',
   },
   {
+    slug: 'xentinel',
+    title: 'Xentinel',
+    kicker: 'Brain battle games',
+    year: 2026,
+    description:
+      'Numeric, memory, logic and spatial brain battles hosted by Pip the penguin, 22 games in all. Play alone, pass one phone around, or have everyone join a room from their own phone. In English and Bahasa Indonesia.',
+    tech: ['React', 'TypeScript', 'Vite', 'Zustand'],
+    url: 'https://xentinel-ten.vercel.app',
+    github: 'StevenWidinata/xentinel',
+  },
+  {
     slug: 'zero_signal',
     title: 'Zero Signal',
     kicker: 'Retro arcade hub',
@@ -93,13 +104,13 @@ export const projects = [
   {
     slug: 'usaha_baru',
     title: 'Usaha Baru',
-    kicker: 'Small business bookkeeping',
+    kicker: 'Electronics shop website',
     year: 2026,
     description:
-      'A bookkeeping app for small businesses: stock, purchases, sales with cash/QRIS/transfer, supplier debts, and profit, cash-flow and balance-sheet reports.',
-    tech: ['Python', 'Flask', 'SQLite', 'PWA'],
-    url: null,
-    github: 'StevenWidinata/usaha-baru',
+      'The website for Toko Usaha Baru, an electronics and spare-parts shop in Pasar Jatinegara, Jakarta, open since 1970. Browse the shelves by category, fill in an order note that goes straight to WhatsApp, and see whether the shop is open right now, with its pin on Google Maps.',
+    tech: ['HTML', 'CSS', 'JavaScript', 'Vercel'],
+    url: 'https://usaha-baru-mu.vercel.app',
+    github: 'StevenWidinata/UB',
   },
   {
     slug: 'acel_academy',
