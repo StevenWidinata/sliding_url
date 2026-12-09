@@ -47,6 +47,17 @@ export const projects = [
     github: 'StevenWidinata/lazy_devv',
   },
   {
+    slug: 'lysogenic',
+    title: 'Lysogenic',
+    kicker: '3D game in a living body',
+    year: 2026,
+    description:
+      'The download site for Lysogenic, a 3D exploration adventure where you play a germ inside a living body. Slip into cells, hide in them or burst them open, and spread from organ to organ before the body learns your shape. The page runs a live bloodstream behind it, and every download button switches on as its build ships.',
+    tech: ['Unity', 'C#', 'HTML', 'CSS', 'GSAP'],
+    url: 'https://lysogenic.vercel.app',
+    github: 'StevenWidinata/Lysogenic',
+  },
+  {
     slug: 'mewing_academy',
     title: 'Mewing Academy',
     kicker: 'Learning for kids',
