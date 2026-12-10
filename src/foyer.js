@@ -311,6 +311,19 @@ export function createFoyer({ door, projects, posterTextures, lowPower, reducedM
   return {
     /** The framed works, for picking: each carries userData.pi. */
     hitTargets,
+    get hasReflection() {
+      return !!reflector
+    },
+    /** Swap the mirrored floor for plain marble, for GPUs that can't keep up. */
+    dropReflection() {
+      if (!reflector) return
+      reflector.removeFromParent()
+      reflector.dispose()
+      reflector = null
+      floor.material.transparent = false
+      floor.material.opacity = 1
+      floor.material.needsUpdate = true
+    },
     /** Point at a work (-1 for none): it comes a little off the wall and its light comes up. */
     setHover(pi) {
       hovered = pi

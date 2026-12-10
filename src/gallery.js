@@ -748,12 +748,15 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
     perfTime = 0
     if (avg < 1 / 40) return
     perfLevel++
-    if (perfLevel === 1 && reflector) {
-      scene.remove(reflector)
-      reflector.dispose()
-      reflector = null
-      floorMat.transparent = false
-      floorMat.needsUpdate = true
+    if (perfLevel === 1 && (reflector || foyer.hasReflection)) {
+      if (reflector) {
+        scene.remove(reflector)
+        reflector.dispose()
+        reflector = null
+        floorMat.transparent = false
+        floorMat.needsUpdate = true
+      }
+      foyer.dropReflection()
     } else {
       perfLevel = 2
       renderer.setPixelRatio(1)
