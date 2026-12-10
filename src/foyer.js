@@ -207,7 +207,7 @@ export function createFoyer({ door, projects, posterTextures, lowPower, reducedM
 
   // ---------- the title, lettered above the door ----------
   const year = Math.max(...projects.map((p) => p.year || 0)) || new Date().getFullYear()
-  const sub = `Collected works · ${projects.length} projects · ${year}`
+  const sub = `${projects.length} things I built in ${year}`
   const TITLE_W = 5.6
   const titleCanvas = document.createElement('canvas')
   titleCanvas.width = 2048
