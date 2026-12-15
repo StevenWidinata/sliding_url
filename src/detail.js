@@ -2,6 +2,7 @@
 // then slides left as the info column appears (reel frames aa2/aa1).
 import { posterSrc } from './posters.js'
 import { GITHUB_ICON, repoInfo } from './github.js'
+import { wingOf } from './projects.js'
 
 const pad = (n) => String(n).padStart(2, '0')
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -82,7 +83,7 @@ export function createDetail({ projects, gallery, hud, reducedMotion }) {
     $('.detail__kicker').textContent = p.kicker
     $('.detail__title').textContent = p.title
     $('.detail__title').style.setProperty('--longest', Math.max(...p.title.split(/\s+/).map((w) => w.length)))
-    $('.detail__year').textContent = `${p.year}${p.url ? '' : ' · in progress'}`
+    $('.detail__year').textContent = `${wingOf(p).name} wing · ${p.year}${p.url ? '' : ' · in progress'}`
     $('.detail__desc').textContent = p.description
     $('.detail__tech').innerHTML = p.tech.map((t) => `<span class="chip">${t}</span>`).join('')
     $('.detail__host').textContent = p.url ? hostOf(p.url) : 'Not deployed yet'

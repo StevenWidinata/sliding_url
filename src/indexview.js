@@ -3,6 +3,7 @@
 import { posterSrc } from './posters.js'
 import { statusInfo, statusDot, STATUS_COLORS } from './status.js'
 import { GITHUB_ICON, repoInfo } from './github.js'
+import { WINGS } from './projects.js'
 
 const pad = (n) => String(n).padStart(2, '0')
 const SVG_R = 100 // outer wall radius in the plan's own units
@@ -88,9 +89,16 @@ export function createIndexView({ projects, gallery, hud, getDetail, standalone 
             </figure>`
           : ''
       }
-      <ol class="works">
-        ${projects
-          .map((p, i) => {
+      <div class="wings">
+        ${WINGS.map((wing) => {
+          const works = projects.map((p, i) => ({ p, i })).filter(({ p }) => p.wing === wing.id)
+          if (!works.length) return ''
+          return `
+      <section class="wing" aria-labelledby="wing-${wing.id}">
+        <h3 class="wing__head" id="wing-${wing.id}"><span class="wing__name">${wing.name}</span><span class="wing__about">${wing.about} · ${works.length}</span></h3>
+        <ol class="works">
+        ${works
+          .map(({ p, i }) => {
             const repo = repoInfo(p)
             return `
           <li class="work${p.url ? '' : ' work--soon'}" style="--d:${i}" data-pi="${i}">
@@ -111,7 +119,10 @@ export function createIndexView({ projects, gallery, hud, getDetail, standalone 
           </li>`
           })
           .join('')}
-      </ol>
+        </ol>
+      </section>`
+        }).join('')}
+      </div>
     </div>
   `
   document.body.appendChild(root)

@@ -1,4 +1,6 @@
 // Gallery HUD: brand mark, centred-work caption, arrows, hint, and the top-right pill bar.
+import { wingOf } from './projects.js'
+
 const pad = (n) => String(n).padStart(2, '0')
 
 export function createHud(root, projects, { onPrev, onNext, onOpen }) {
@@ -37,7 +39,7 @@ export function createHud(root, projects, { onPrev, onNext, onOpen }) {
       caption.classList.add('is-swapping')
       clearTimeout(swapTimer)
       swapTimer = setTimeout(() => {
-        $('.caption__no').textContent = `No. ${pad(pi + 1)} / ${pad(projects.length)}`
+        $('.caption__no').textContent = `${wingOf(p).name} · No. ${pad(pi + 1)} / ${pad(projects.length)}`
         $('.caption__kicker').textContent = p.kicker
         $('.caption__title').textContent = p.title
         caption.classList.toggle('is-soon', !p.url)

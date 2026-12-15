@@ -28,7 +28,7 @@ npm run preview
 
 ## Add or update a project
 
-1. Edit `src/projects.js`. When a "Coming soon" project goes live, paste its URL into `url`. Set `github` to `owner/repo`.
+1. Edit `src/projects.js`. Give the project a `wing`: `studio` (real projects), `arena` (built for competitions) or `workshop` (tools to ease the work). The hall hangs the works grouped by wing, in the order of `WINGS`. When a "Coming soon" project goes live, paste its URL into `url`. Set `github` to `owner/repo`.
 2. Run `npm run capture` (or `npm run capture <slug>`) to take a fresh screenshot and video loop into `public/posters/`. Needs `npx playwright install chromium ffmpeg` once. Sites that need clicks first (TrustPed runs an example analysis, Acel Academy logs in) have steps in `scripts/capture.mjs`; demo logins go in `.env.local` (`ACEL_DEMO_EMAIL`, `ACEL_DEMO_PASSWORD`), which is never committed.
 3. Commit and push.
 

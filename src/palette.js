@@ -1,6 +1,7 @@
 // Ctrl/Cmd+K command palette: fuzzy-find any work and walk straight to it.
 import { posterSrc } from './posters.js'
 import { statusInfo, statusDot } from './status.js'
+import { wingOf } from './projects.js'
 
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
@@ -14,7 +15,8 @@ export function score(p, query) {
   const q = query.trim().toLowerCase()
   if (!q) return 1
   const title = p.title.toLowerCase()
-  const fields = [p.kicker, p.slug, ...p.tech].join(' ').toLowerCase()
+  const wing = wingOf(p)
+  const fields = [p.kicker, p.slug, wing.name, wing.about, ...p.tech].join(' ').toLowerCase()
   const desc = p.description.toLowerCase()
   let total = 0
   for (const word of q.split(/\s+/)) {
@@ -68,7 +70,7 @@ export function createPalette({ projects, onPick }) {
             const info = statusInfo(p, sites)
             return `<li role="option" id="pal-${i}" data-pi="${i}" aria-selected="${k === active}" class="palette__item${k === active ? ' is-active' : ''}">
               <img src="${posterSrc(p)}" alt="" />
-              <span class="palette__text"><strong>${esc(p.title)}</strong><em>${esc(p.kicker)} · ${esc(p.tech.slice(0, 3).join(', '))}</em></span>
+              <span class="palette__text"><strong>${esc(p.title)}</strong><em>${esc(wingOf(p).name)} · ${esc(p.kicker)} · ${esc(p.tech.slice(0, 2).join(', '))}</em></span>
               <span class="palette__status">${statusDot(info.state)}</span>
             </li>`
           })

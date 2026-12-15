@@ -1,9 +1,19 @@
-// Every project hung in the gallery.
+// Every project hung in the gallery, grouped into three wings.
 // To take a "Coming soon" project live: paste its URL into `url`, then run `npm run capture`.
 // `github` is "owner/repo"; repos not owned by StevenWidinata are shown as team repos.
-export const projects = [
+// `wing` is one of the ids in WINGS below; the hall hangs the wings in that order.
+
+/** The three wings, in the order you walk them. `about` is the line under the name. */
+export const WINGS = [
+  { id: 'studio', name: 'Studio', about: 'Real projects' },
+  { id: 'arena', name: 'Arena', about: 'Built for competitions' },
+  { id: 'workshop', name: 'Workshop', about: 'Tools to ease the work' },
+]
+
+const works = [
   {
     slug: 'about_me',
+    wing: 'studio',
     title: 'About Me',
     kicker: 'Personal site',
     year: 2026,
@@ -15,6 +25,7 @@ export const projects = [
   },
   {
     slug: 'gaming_devv',
+    wing: 'workshop',
     title: 'Game Finder',
     kicker: 'Daily games directory',
     year: 2026,
@@ -26,6 +37,7 @@ export const projects = [
   },
   {
     slug: 'glitch_type',
+    wing: 'studio',
     title: 'Glitch Type',
     kicker: 'Typing arcade',
     year: 2026,
@@ -37,6 +49,7 @@ export const projects = [
   },
   {
     slug: 'lazy_devv',
+    wing: 'workshop',
     title: 'Lazy Dev',
     kicker: 'One prompt. Every AI.',
     year: 2026,
@@ -48,6 +61,7 @@ export const projects = [
   },
   {
     slug: 'lysogenic',
+    wing: 'studio',
     title: 'Lysogenic',
     kicker: '3D game in a living body',
     year: 2026,
@@ -59,6 +73,7 @@ export const projects = [
   },
   {
     slug: 'mercusoar',
+    wing: 'arena',
     title: 'Mercusoar',
     kicker: 'Lab help, no raised hands',
     year: 2026,
@@ -70,6 +85,7 @@ export const projects = [
   },
   {
     slug: 'mewing_academy',
+    wing: 'studio',
     title: 'Mewing Academy',
     kicker: 'Learning for kids',
     year: 2026,
@@ -81,6 +97,7 @@ export const projects = [
   },
   {
     slug: 'recallzy',
+    wing: 'workshop',
     title: 'Recallzy',
     kicker: 'AI study quizzes',
     year: 2026,
@@ -92,6 +109,7 @@ export const projects = [
   },
   {
     slug: 'sketchy',
+    wing: 'studio',
     title: 'Sketchy',
     kicker: 'Multiplayer drawing game',
     year: 2026,
@@ -103,6 +121,7 @@ export const projects = [
   },
   {
     slug: 'xentinel',
+    wing: 'studio',
     title: 'Xentinel',
     kicker: 'Brain battle games',
     year: 2026,
@@ -114,6 +133,7 @@ export const projects = [
   },
   {
     slug: 'zero_signal',
+    wing: 'studio',
     title: 'Zero Signal',
     kicker: 'Retro arcade hub',
     year: 2026,
@@ -125,6 +145,7 @@ export const projects = [
   },
   {
     slug: 'usaha_baru',
+    wing: 'workshop',
     title: 'Usaha Baru',
     kicker: 'Electronics shop website',
     year: 2026,
@@ -136,6 +157,7 @@ export const projects = [
   },
   {
     slug: 'acel_academy',
+    wing: 'arena',
     title: 'Acel Academy',
     kicker: 'Online courses',
     year: 2026,
@@ -147,6 +169,7 @@ export const projects = [
   },
   {
     slug: 'streak_saver',
+    wing: 'studio',
     title: 'Reelo',
     kicker: 'Android app',
     year: 2026,
@@ -158,6 +181,7 @@ export const projects = [
   },
   {
     slug: 'trustped',
+    wing: 'arena',
     title: 'TrustPed',
     kicker: 'Fraud risk AI',
     year: 2026,
@@ -168,3 +192,15 @@ export const projects = [
     github: 'moe-mj/acikiwir',
   },
 ]
+
+const order = (p) => {
+  const i = WINGS.findIndex((w) => w.id === p.wing)
+  if (i < 0) throw new Error(`projects.js: ${p.slug} has no valid wing (${p.wing})`)
+  return i
+}
+
+// grouped by wing; inside a wing, works keep the order they're listed in above
+export const projects = works.map((p, i) => [p, i]).sort((a, b) => order(a[0]) - order(b[0]) || a[1] - b[1]).map(([p]) => p)
+
+/** The wing a work belongs to. */
+export const wingOf = (p) => WINGS.find((w) => w.id === p.wing)
