@@ -3,11 +3,11 @@
 // `github` is "owner/repo"; repos not owned by StevenWidinata are shown as team repos.
 // `wing` is one of the ids in WINGS below; the hall hangs the wings in that order.
 
-/** The three wings, in the order you walk them. `about` is the line under the name. */
+/** The three wings, in the order you walk them. `about` is the line under the name; `tint` colours its walls. */
 export const WINGS = [
-  { id: 'studio', name: 'Studio', about: 'Real projects' },
-  { id: 'arena', name: 'Arena', about: 'Built for competitions' },
-  { id: 'workshop', name: 'Workshop', about: 'Tools to ease the work' },
+  { id: 'studio', name: 'Studio', about: 'Real projects', tint: '#c39a5c' },
+  { id: 'arena', name: 'Arena', about: 'Built for competitions', tint: '#9c4034' },
+  { id: 'workshop', name: 'Workshop', about: 'Tools to ease the work', tint: '#4d7568' },
 ]
 
 const works = [

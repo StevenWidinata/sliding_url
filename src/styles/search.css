@@ -136,6 +136,20 @@
   stroke-opacity: 0.045;
 }
 
+.plan__wing {
+  fill: none;
+  stroke-opacity: 0.2;
+}
+
+:root[data-theme="dark"] .plan__wing {
+  stroke-opacity: 0.32;
+}
+
+.plan__arch {
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+
 .plan__sky {
   fill: none;
   stroke: var(--gold);
@@ -290,6 +304,13 @@
   gap: 4px 14px;
   margin: 0 0 12px;
   font-weight: 400;
+}
+
+.wing__swatch {
+  align-self: center;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
 }
 
 .wing__name {

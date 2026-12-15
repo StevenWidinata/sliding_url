@@ -6,6 +6,8 @@ import { Reflector } from 'three/addons/objects/Reflector.js'
 import { createPosterTextures, POSTER_ASPECT } from './posters.js'
 import { shade, shadowTexture, poolTexture, beamTexture, dotTexture, marbleTexture } from './materials.js'
 import { createFoyer } from './foyer.js'
+import { createArchways } from './archways.js'
+import { WINGS } from './projects.js'
 
 const TAU = Math.PI * 2
 const FRAME_W = 2.7
@@ -33,17 +35,18 @@ export const PALETTES = {
     bg: '#d8d0c4', wall: '#e8e1d6', floor: '#d9d1c4', ceiling: '#ddd5c9', sky: '#fffcf5',
     brass: '#b8954f', mat: '#f4f0e8', bevel: '#e3dccf', panel: '#e1d9cc', groove: '#bdb2a1',
     line: '#7fb2dc', guide: '#b8915a', base: '#b9ae9e',
-    shadow: 0.24, pool: 0.24, shaft: 0.09, dust: 0.14, floorOverlay: 0.86, fogNear: 16, fogFar: 72,
+    tint: 0.26, shadow: 0.24, pool: 0.24, shaft: 0.09, dust: 0.14, floorOverlay: 0.86, fogNear: 16, fogFar: 72,
   },
   dark: {
     bg: '#0e0c0a', wall: '#3a342d', floor: '#26221d', ceiling: '#1a1714', sky: '#e8dcc8',
     brass: '#a7834a', mat: '#d6cfc2', bevel: '#b8b0a2', panel: '#332e28', groove: '#191613',
     line: '#a9d6ff', guide: '#d9b680', base: '#1f1b17',
-    shadow: 0.5, pool: 0.85, shaft: 0.32, dust: 0.7, floorOverlay: 0.72, fogNear: 7, fogFar: 38,
+    tint: 0.24, shadow: 0.5, pool: 0.85, shaft: 0.32, dust: 0.7, floorOverlay: 0.72, fogNear: 7, fogFar: 38,
   },
 }
 
 const mod = (n, m) => ((n % m) + m) % m
+const pad2 = (n) => String(n).padStart(2, '0')
 const clamp01 = (v) => Math.min(1, Math.max(0, v))
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 const smooth = (a, b, v) => {
@@ -187,9 +190,13 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
   const poolMat = new THREE.MeshBasicMaterial({
     map: poolMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   })
-  // recessed wall panels behind each work: a panel inside a thin shadow groove
-  const panelMat = new THREE.MeshBasicMaterial()
-  const panelBackMat = new THREE.MeshBasicMaterial({ side: THREE.BackSide })
+  // recessed wall panels behind each work: a panel inside a thin shadow groove, painted in its wing's colour
+  const wingPaint = Object.fromEntries(
+    WINGS.map((w) => [
+      w.id,
+      { tint: new THREE.Color(w.tint), front: new THREE.MeshBasicMaterial(), back: new THREE.MeshBasicMaterial({ side: THREE.BackSide }) },
+    ]),
+  )
   const grooveMat = new THREE.MeshBasicMaterial()
   const grooveBackMat = new THREE.MeshBasicMaterial({ side: THREE.BackSide })
 
@@ -225,7 +232,7 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
     const wallR = inner ? RI : RO
 
     // the recessed panel this work hangs on
-    for (const [grow, inset, front, back] of [[0.05, 0.006, grooveMat, grooveBackMat], [0, 0.012, panelMat, panelBackMat]]) {
+    for (const [grow, inset, front, back] of [[0.05, 0.006, grooveMat, grooveBackMat], [0, 0.012, wingPaint[projects[pi].wing].front, wingPaint[projects[pi].wing].back]]) {
       const r = inner ? wallR + inset : wallR - inset
       const span = (PANEL_W + grow) / r
       const geo = new THREE.CylinderGeometry(r, r, PANEL_H + grow, 24, 1, true, th - span / 2, span)
@@ -281,6 +288,27 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
     slots.push({ s, pi, inner, group: g, art, poster, face, hover: 0 })
   }
 
+  // archways where one wing hands over to the next (the ring repeats, so each one can appear more than once)
+  const wingOfSlot = (s) => projects[mod(s, SLOTS) % N].wing
+  const wingSide = (id) => {
+    const nos = projects.map((p, i) => (p.wing === id ? i + 1 : 0)).filter(Boolean)
+    const range = nos.length > 1 ? `Nos. ${pad2(nos[0])}–${pad2(nos[nos.length - 1])}` : `No. ${pad2(nos[0])}`
+    return { wing: WINGS.find((w) => w.id === id), nos: range }
+  }
+  const boundaries = []
+  for (let s = 0; s < SLOTS; s++) {
+    if (wingOfSlot(s) === wingOfSlot(s - 1)) continue
+    boundaries.push({ slot: s, th: (s - 0.5) * STEP, ahead: wingSide(wingOfSlot(s)) })
+  }
+  const archways = createArchways({
+    scene,
+    boundaries,
+    hallW: HALL_W,
+    hallH: HALL_H,
+    place: (th, out) => onRing(RC, th, 0, out),
+    along: (th, out) => tangent(th, out),
+  })
+
   // light falling from the skylight, between the works (faded out as you walk through them)
   const shafts = []
   const shaftGeo = new THREE.PlaneGeometry(2.4, HALL_H * 1.15)
@@ -333,7 +361,7 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
 
   // ---------- theme (cross-fades between palettes) ----------
   const COLOR_KEYS = ['bg', 'wall', 'floor', 'ceiling', 'sky', 'line', 'guide', 'base', 'brass', 'mat', 'bevel', 'panel', 'groove']
-  const NUM_KEYS = ['shadow', 'pool', 'shaft', 'dust', 'floorOverlay', 'fogNear', 'fogFar']
+  const NUM_KEYS = ['tint', 'shadow', 'pool', 'shaft', 'dust', 'floorOverlay', 'fogNear', 'fogFar']
   const cur = { c: {}, n: {} }
   COLOR_KEYS.forEach((k) => (cur.c[k] = new THREE.Color(PALETTES.light[k])))
   NUM_KEYS.forEach((k) => (cur.n[k] = PALETTES.light[k]))
@@ -358,8 +386,11 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
     brassBackMat.color.copy(c.brass)
     matMat.color.copy(c.mat)
     bevelMat.color.copy(c.bevel)
-    panelMat.color.copy(c.panel)
-    panelBackMat.color.copy(c.panel)
+    for (const paint of Object.values(wingPaint)) {
+      paint.front.color.copy(c.panel).lerp(paint.tint, n.tint)
+      paint.back.color.copy(paint.front.color)
+    }
+    archways.setColors(c.wall, c.brass)
     grooveMat.color.copy(c.groove)
     grooveBackMat.color.copy(c.groove)
     skyMat.color.copy(c.sky)
@@ -850,6 +881,13 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
         outer: RO,
         door: { angle: THETA_DOOR, width: DOOR_W },
         positions: slots.map((sl) => ({ slot: sl.s, pi: sl.pi, angle: sl.s * STEP, inner: sl.inner })),
+        // each stretch of the ring that one wing fills, from archway to archway
+        wings: boundaries.map((b, i) => {
+          const next = boundaries[(i + 1) % boundaries.length]
+          const end = next.slot > b.slot ? next.slot : next.slot + SLOTS
+          return { id: b.ahead.wing.id, from: b.th, to: (end - 0.5) * STEP }
+        }),
+        archways: boundaries.map((b) => b.th),
       }
     },
     // hooks for later modules

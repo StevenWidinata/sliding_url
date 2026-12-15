@@ -22,6 +22,25 @@ function planSvg(plan, projects) {
   const gapHalf = (plan.door.width / 2 / plan.outer) * 1.15
   const [gx1, gy1] = at(plan.door.angle + gapHalf, ro)
   const [gx2, gy2] = at(plan.door.angle - gapHalf, ro)
+  // each wing's stretch of floor, shaded in its colour, with a line across the hall at every archway
+  const arc = (from, to, r) => {
+    const n = Math.max(2, Math.ceil(Math.abs(to - from) / 0.02))
+    return Array.from({ length: n + 1 }, (_, i) => {
+      const [x, y] = at(from + ((to - from) * i) / n, r)
+      return `${i ? 'L' : 'M'} ${x.toFixed(2)} ${y.toFixed(2)}`
+    }).join(' ')
+  }
+  const tintOf = (id) => WINGS.find((w) => w.id === id).tint
+  const wings = (plan.wings || [])
+    .map((w) => `<path class="plan__wing" d="${arc(w.from, w.to, rc)}" stroke="${tintOf(w.id)}" stroke-width="${(ro - ri).toFixed(2)}"><title>${WINGS.find((x) => x.id === w.id).name}</title></path>`)
+    .join('')
+  const arches = (plan.archways || [])
+    .map((th) => {
+      const [x1, y1] = at(th, ri)
+      const [x2, y2] = at(th, ro)
+      return `<path class="plan__arch" d="M ${x1.toFixed(2)} ${y1.toFixed(2)} L ${x2.toFixed(2)} ${y2.toFixed(2)}"></path>`
+    })
+    .join('')
   const spots = plan.positions
     .map(({ slot, pi, angle, inner }) => {
       const [x, y] = at(angle, inner ? ri + 4.2 : ro - 4.2)
@@ -34,14 +53,16 @@ function planSvg(plan, projects) {
     })
     .join('')
   return `
-    <svg class="plan__svg" viewBox="-118 -118 236 236" role="img" aria-label="Floor plan of the hall with ${projects.length} works">
+    <svg class="plan__svg" viewBox="-118 -118 236 248" role="img" aria-label="Floor plan of the hall with ${projects.length} works">
       <defs>
         <marker id="plan-arrow" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
           <path d="M0 0 L6 3 L0 6 z" class="plan__arrowhead"></path>
         </marker>
       </defs>
       <circle class="plan__floor" r="${rc}" stroke-width="${ro - ri}"></circle>
+      ${wings}
       <circle class="plan__sky" r="${rc}"></circle>
+      ${arches}
       <circle class="plan__wall" r="${ri}"></circle>
       <path class="plan__wall" d="M ${gx1.toFixed(2)} ${gy1.toFixed(2)} A ${ro} ${ro} 0 1 0 ${gx2.toFixed(2)} ${gy2.toFixed(2)}"></path>
       <g class="plan__door" transform="translate(0 ${ro})">
@@ -85,7 +106,7 @@ export function createIndexView({ projects, gallery, hud, getDetail, standalone 
         plan
           ? `<figure class="plan">
               ${planSvg(plan, projects)}
-              <figcaption class="plan__cap">Click a number to walk to that work. Each work hangs twice around the ring.</figcaption>
+              <figcaption class="plan__cap">Click a number to walk to that work. Each wing is shaded in its colour, with an archway where it begins${plan.slots > plan.works ? `, and every work hangs ${plan.slots / plan.works === 2 ? 'twice' : `${plan.slots / plan.works} times`} around the ring` : ''}.</figcaption>
             </figure>`
           : ''
       }
@@ -95,7 +116,7 @@ export function createIndexView({ projects, gallery, hud, getDetail, standalone 
           if (!works.length) return ''
           return `
       <section class="wing" aria-labelledby="wing-${wing.id}">
-        <h3 class="wing__head" id="wing-${wing.id}"><span class="wing__name">${wing.name}</span><span class="wing__about">${wing.about} · ${works.length}</span></h3>
+        <h3 class="wing__head" id="wing-${wing.id}"><span class="wing__swatch" style="background:${wing.tint}" aria-hidden="true"></span><span class="wing__name">${wing.name}</span><span class="wing__about">${wing.about} · ${works.length}</span></h3>
         <ol class="works">
         ${works
           .map(({ p, i }) => {
