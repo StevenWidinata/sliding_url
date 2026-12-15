@@ -58,6 +58,17 @@ export const projects = [
     github: 'StevenWidinata/Lysogenic',
   },
   {
+    slug: 'mercusoar',
+    title: 'Mercusoar',
+    kicker: 'Lab help, no raised hands',
+    year: 2026,
+    description:
+      'The download site for Mercusoar, a Windows app that puts a private help button on every university lab PC. A stuck student sends a Flare, the lab assistant sees which PC needs help, and classmates see nothing. The page is one 3D night sea: scroll to dive past the lighthouse into a school of fish, and click the water to send a Flare. Built for STACK 2026 with a team.',
+    tech: ['React', 'TypeScript', 'three.js', 'React Three Fiber', 'Lenis'],
+    url: 'https://mercusoar-web.vercel.app',
+    github: 'StevenWidinata/mercusoar-web',
+  },
+  {
     slug: 'mewing_academy',
     title: 'Mewing Academy',
     kicker: 'Learning for kids',
