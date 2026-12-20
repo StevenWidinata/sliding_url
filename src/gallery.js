@@ -79,6 +79,11 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
   renderer.outputColorSpace = THREE.SRGBColorSpace
   container.appendChild(renderer.domElement)
   const canvas = renderer.domElement
+  // a full-screen wash for the dip between a side door and its wing
+  const veilEl = document.createElement('div')
+  veilEl.setAttribute('aria-hidden', 'true')
+  veilEl.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0'
+  container.appendChild(veilEl)
 
   const scene = new THREE.Scene()
   scene.fog = new THREE.Fog(0xffffff, 12, 50)
@@ -346,6 +351,7 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
   door.position.copy(doorAt)
   door.lookAt(v1.copy(doorAt).add(radial(THETA_DOOR, v2)))
   scene.add(door)
+  door.updateMatrixWorld(true)
   const jambMat = new THREE.MeshBasicMaterial()
   const jamb = new THREE.BoxGeometry(0.42, DOOR_H, 1.1)
   for (const x of [-1, 1]) {
@@ -357,7 +363,7 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
   lintel.position.set(0, DOOR_H + (HALL_H - DOOR_H) / 2, 0.19)
   door.add(lintel)
 
-  const foyer = createFoyer({ door, projects, posterTextures, lowPower, reducedMotion, doorW: DOOR_W, doorH: DOOR_H })
+  const foyer = createFoyer({ door, projects, wings: WINGS, posterTextures, lowPower, reducedMotion, doorW: DOOR_W, doorH: DOOR_H })
 
   // ---------- theme (cross-fades between palettes) ----------
   const COLOR_KEYS = ['bg', 'wall', 'floor', 'ceiling', 'sky', 'line', 'guide', 'base', 'brass', 'mat', 'bevel', 'panel', 'groove']
@@ -472,6 +478,9 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
   let dolly = 0 // 0 = walking, 1 = standing right in front of the current work
   let dollyTween = null
   let intro = { u: 0, dur: 2.8, playing: false } // 0 = waiting in the foyer, 1 = inside
+  let sideEntry = null // walking through a side door: { t, walk, slot, from, to, lookFrom, lookTo }
+  let veil = 0 // the dip to the hall's colour between a side door and its wing (0 = clear)
+  let veilFade = false
   const tilt = { yaw: 0, pitch: 0 }
   let interactive = true
   let lastWheel = 0
@@ -489,6 +498,17 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
   function goTo(delta) {
     target = Math.round(target) + delta
     emit('interact')
+  }
+
+  /** The copy of a wing's first frame nearest the doorway, as a walking offset (may be negative). */
+  function wingStartSlot(wing) {
+    let best = null
+    for (const b of boundaries) {
+      if (b.ahead.wing.id !== wing) continue
+      const d = b.slot > SLOTS / 2 ? b.slot - SLOTS : b.slot
+      if (best === null || Math.abs(d) < Math.abs(best)) best = d
+    }
+    return best ?? Math.max(0, projects.findIndex((p) => p.wing === wing))
   }
 
   function goToProject(pi) {
@@ -515,27 +535,27 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
     return hit && hit.distance < 30 ? hit.object.userData.slot : -1
   }
 
-  // in the foyer, before entering: the works on the wall can be pointed at and picked
+  // in the foyer, before entering: each wing's door can be pointed at and picked
   let foyerPickable = false
-  let foyerHover = -1
-  const inFoyer = () => foyerPickable && intro.u === 0 && !intro.playing
+  let foyerHover = null
+  const inFoyer = () => foyerPickable && intro.u === 0 && !intro.playing && !sideEntry
   function pickFoyer(clientX, clientY) {
     const rect = canvas.getBoundingClientRect()
     ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1)
     raycaster.setFromCamera(ndc, camera)
     const hit = raycaster.intersectObjects(foyer.hitTargets, false)[0]
-    return hit ? hit.object.userData.pi : -1
+    return hit ? hit.object.userData.wing : null
   }
-  function setFoyerHover(pi) {
-    if (pi === foyerHover) return
-    foyerHover = pi
-    foyer.setHover(pi)
-    canvas.style.cursor = pi >= 0 ? 'pointer' : ''
+  function setFoyerHover(wing) {
+    if (wing === foyerHover) return
+    foyerHover = wing
+    foyer.setHover(wing)
+    canvas.style.cursor = wing ? 'pointer' : ''
   }
   canvas.addEventListener('click', (e) => {
     if (!inFoyer()) return
-    const pi = pickFoyer(e.clientX, e.clientY)
-    if (pi >= 0) emit('foyerPick', pi)
+    const wing = pickFoyer(e.clientX, e.clientY)
+    if (wing) emit('foyerPick', wing)
   })
 
   canvas.addEventListener(
@@ -612,7 +632,7 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
   canvas.addEventListener('pointerup', endDrag)
   canvas.addEventListener('pointercancel', endDrag)
   canvas.addEventListener('pointerleave', () => {
-    if (inFoyer()) setFoyerHover(-1)
+    if (inFoyer()) setFoyerHover(null)
     if (!down) {
       hovered = -1
       canvas.style.cursor = ''
@@ -718,7 +738,25 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
 
     // camera: walking pose, blended toward standing in front of the current work (dolly)
     let inside = 1
-    if (intro.u < 1) {
+    if (sideEntry) {
+      // up to the side door and into its niche, the view dipping as you reach the threshold
+      const se = sideEntry
+      se.t = Math.min(1, se.t + rawDt / se.walk)
+      camPos.lerpVectors(se.from, se.to, easeInOut(se.t))
+      camLook.lerpVectors(se.lookFrom, se.lookTo, easeInOut(clamp01(se.t * 1.5)))
+      veil = smooth(0.55, 0.97, se.t)
+      inside = 0
+      if (se.t >= 1) {
+        // through: stand at the wing's first work and let the view come back
+        offset = target = se.slot
+        intro.u = 1
+        sideEntry = null
+        veilFade = true
+        walkPose(offset)
+        camPos.copy(walkPos)
+        camLook.copy(walkLook)
+      }
+    } else if (intro.u < 1) {
       inside = introPose(intro.u, time)
     } else {
       walkPose(offset)
@@ -731,6 +769,12 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
     }
     camera.position.copy(camPos)
     camera.lookAt(camLook)
+    if (veilFade) {
+      veil = Math.max(0, veil - rawDt / 0.6)
+      if (veil === 0) veilFade = false
+    }
+    veilEl.style.opacity = veil.toFixed(3)
+    veilEl.style.backgroundColor = '#' + cur.c.bg.getHexString()
     // narrow screens lean toward the side the current work hangs on; a little lag-yaw while walking
     const free = inside * (1 - dolly)
     const leanNow = lean * Math.cos(Math.PI * offset)
@@ -834,15 +878,37 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
     /** Let the works on the foyer wall be pointed at and clicked (once the entrance is ready). */
     setFoyerPickable(v) {
       foyerPickable = v
-      if (!v) setFoyerHover(-1)
+      if (!v) setFoyerHover(null)
     },
     setTilt(yaw, pitch) {
       tilt.yaw = yaw
       tilt.pitch = pitch
     },
-    /** Walk in from the foyer, through the doorway. */
-    playIntro(dur = 2.8) {
-      setFoyerHover(-1)
+    /**
+     * Walk in from the foyer. The main door (or no wing) goes through the doorway to No. 01; a side
+     * door walks up to that door and through it, the view dips, and you're at the wing's first work.
+     */
+    playIntro(dur = 2.8, wing = null) {
+      setFoyerHover(null)
+      const sideDoor = wing && foyer.sideDoors[wing]
+      if (sideDoor) {
+        const slot = wingStartSlot(wing)
+        if (reducedMotion) {
+          offset = target = slot
+          intro.u = 1
+          return
+        }
+        sideEntry = {
+          t: 0,
+          walk: Math.max(1.2, dur * 0.55),
+          slot,
+          from: camPos.clone(),
+          lookFrom: camLook.clone(),
+          to: door.localToWorld(new THREE.Vector3(sideDoor.x, EYE, sideDoor.threshold)),
+          lookTo: door.localToWorld(new THREE.Vector3(sideDoor.x, EYE + 0.15, sideDoor.back)),
+        }
+        return
+      }
       if (reducedMotion) {
         intro.u = 1
         return

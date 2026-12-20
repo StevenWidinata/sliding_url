@@ -1,6 +1,6 @@
 /* The entrance sits over the live 3D foyer, so its colours are fixed (light on dark) in both themes.
    The title is lettered on the foyer wall; this layer only holds the loading line and the way in,
-   and lets the pointer through everywhere else so the works on the wall can be picked. */
+   and lets the pointer through everywhere else so the doors in the foyer can be picked. */
 .intro {
   --intro-ink: #f2efe9;
   --intro-muted: rgba(242, 239, 233, 0.66);
@@ -116,6 +116,44 @@
 .intro__enter:focus-visible {
   outline: 2px solid #c9a87a;
   outline-offset: 4px;
+}
+
+.intro__wings {
+  margin: 18px 0 0;
+  font-family: var(--serif);
+  font-size: 16px;
+  color: var(--intro-muted);
+}
+
+.intro__wing {
+  appearance: none;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: var(--intro-ink);
+  font: inherit;
+  font-style: italic;
+  text-decoration: underline;
+  text-decoration-color: rgba(242, 239, 233, 0.4);
+  text-underline-offset: 4px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: text-decoration-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.intro__wing:hover {
+  text-decoration-color: currentColor;
+}
+
+.intro__wing:disabled {
+  color: var(--intro-muted);
+  cursor: wait;
+}
+
+.intro__wing:focus-visible {
+  outline: 2px solid #c9a87a;
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 .intro__note {

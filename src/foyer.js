@@ -1,12 +1,12 @@
-// The entrance foyer outside the hall's doorway: a dark stone room with a lit door surround,
-// the show's title lettered above the door, every work hung salon-style on the facade with a
-// brass number plate under it, a rope line and a marble floor.
+// The entrance foyer outside the hall: a dark stone room with three doorways, one per wing. The
+// main door (the first wing) opens straight into the hall under the show's title; the side doors
+// open onto lit niches painted in their wing's colour, each showing that wing's first work.
+// A rope line, chandeliers and a marble floor.
 // Everything is drawn in the door's local space: x along the wall, y up, z out toward the visitor.
 import * as THREE from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { canvasTexture, spillTexture, marbleTexture, shadowTexture, shade, matcap } from './materials.js'
 import { chandelier, column, urn, runner, coffers } from './foyerDecor.js'
-import { drawBrass, engrave } from './nameplates.js'
 import { POSTER_ASPECT } from './posters.js'
 
 const HALF_W = 10
@@ -14,22 +14,13 @@ const DEPTH = 14
 const HEIGHT = 7.5
 const WALL_Z = 0.75 // the facade, just outside the hall's outer wall
 
-// the hang: each side of the door is a cluster of columns, stacked works sharing one height
-const HANG_NEAR = 3.2 // inner edge of each cluster (clear of the door and its columns)
-const HANG_FAR = 8 // outer edge
-const HANG_Y = 2.55 // the line every column centres on
-const HANG_H = 2.6 // height of the stacked columns, before fitting
-const GUTTER = 0.2
-const LARGE_H = 1.6 // the single work nearest the door
-const COLUMNS = [3, 2, 1] // works per column, far edge → door (mirrored on the right)
-const MAT = 0.08 // white mat, as a share of the image width
+// the side doors: one either side of the main door, each opening onto a shallow lit niche
+const SIDE_X = 5.7 // centre of each side door, from the main door
+const SIDE_W = 1.8
+const SIDE_H = 3.1
+const NICHE = 0.72 // how deep the niche behind a side door goes
+const MAT = 0.08 // white mat around the work in a niche, as a share of the image width
 const GOLD = 0.028 // gilt edge, same
-const OUT_RATIO = (1 + 2 * (MAT + GOLD)) / (1 / POSTER_ASPECT + 2 * (MAT + GOLD)) // outer width / height
-
-const PLATE_W = 0.24
-const PLATE_H = 0.085
-const LIFT = 0.09 // how far a work comes off the wall when pointed at
-const GLOW = 0.12 // its light, at rest (pointed at: GLOW + 0.3)
 
 const glowTexture = () =>
   canvasTexture(128, 256, (ctx) => {
@@ -43,29 +34,6 @@ const glowTexture = () =>
     ctx.fillStyle = g
     ctx.fillRect(-64, -64, 128, 128)
   })
-
-/**
- * Where each work hangs on one side of the door, as columns of [{ x, y, w }]: x measured
- * outward from the door, w the outer frame width. Far column first, each top to bottom.
- */
-function hangColumns() {
-  const cols = COLUMNS.map((n) => {
-    const h = n === 1 ? LARGE_H : (HANG_H - (n - 1) * GUTTER) / n
-    return { n, h, w: h * OUT_RATIO }
-  })
-  const raw = cols.reduce((a, c) => a + c.w, 0) + GUTTER * (cols.length - 1)
-  const k = Math.min(1, (HANG_FAR - HANG_NEAR) / raw)
-  let x = HANG_FAR
-  return cols.map((c) => {
-    const w = c.w * k
-    const h = c.h * k
-    const gap = GUTTER * k
-    const stack = c.n * h + (c.n - 1) * gap
-    const col = Array.from({ length: c.n }, (_, i) => ({ x: x - w / 2, y: HANG_Y + stack / 2 - h / 2 - i * (h + gap), w }))
-    x -= w + gap
-    return col
-  })
-}
 
 /** The show's title, lettered on the stone above the door like gallery vinyl. */
 function drawTitle(ctx, w, h, sub) {
@@ -84,7 +52,40 @@ function drawTitle(ctx, w, h, sub) {
   ctx.fillText(sub, w / 2, h * 0.92)
 }
 
-export function createFoyer({ door, projects, posterTextures, lowPower, reducedMotion, doorW, doorH }) {
+/** A side door's wing, lettered above it like the title: its name, then what it holds. */
+function drawWingSign(ctx, w, h, name, sub) {
+  ctx.clearRect(0, 0, w, h)
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillStyle = '#efe6d6'
+  ctx.font = '500 200px Archivo, sans-serif'
+  ctx.fillText(name, w / 2, h * 0.56)
+  ctx.fillStyle = 'rgba(239, 230, 214, 0.62)'
+  ctx.font = 'italic 400 84px Newsreader, Georgia, serif'
+  ctx.fillText(sub, w / 2, h * 0.9)
+}
+
+/** The main door's wing, cut into the marble frieze over the columns. */
+function drawFrieze(ctx, w, h, text) {
+  ctx.clearRect(0, 0, w, h)
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = '500 120px Archivo, sans-serif'
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '24px'
+  // engraved: a dark cut with a pale lower lip where the light catches it
+  ctx.fillStyle = 'rgba(255, 252, 245, 0.7)'
+  ctx.fillText(text, w / 2, h / 2 + 3)
+  ctx.fillStyle = 'rgba(70, 60, 48, 0.88)'
+  ctx.fillText(text, w / 2, h / 2)
+}
+
+const worksLabel = (n) => `${n} ${n === 1 ? 'work' : 'works'}`
+
+/**
+ * @param wings the wings in walking order: the first gets the main door, the second the door on
+ *   the right (the way the hall turns as you walk in) and the third the door on the left.
+ */
+export function createFoyer({ door, projects, wings, posterTextures, lowPower, reducedMotion, doorW, doorH }) {
   const foyer = new THREE.Group()
   door.add(foyer)
   const basic = (color, extra = {}) => new THREE.MeshBasicMaterial({ color, fog: false, ...extra })
@@ -116,6 +117,20 @@ export function createFoyer({ door, projects, posterTextures, lowPower, reducedM
   hole.lineTo(doorW / 2, 0)
   hole.lineTo(-doorW / 2, 0)
   facadeShape.holes.push(hole)
+  // the side doors (only as many as there are wings after the first)
+  const sides = [
+    { x: SIDE_X, wing: wings[1] },
+    { x: -SIDE_X, wing: wings[2] },
+  ].filter((d) => d.wing)
+  for (const { x } of sides) {
+    const h = new THREE.Path()
+    h.moveTo(x - SIDE_W / 2, 0)
+    h.lineTo(x - SIDE_W / 2, SIDE_H)
+    h.lineTo(x + SIDE_W / 2, SIDE_H)
+    h.lineTo(x + SIDE_W / 2, 0)
+    h.lineTo(x - SIDE_W / 2, 0)
+    facadeShape.holes.push(h)
+  }
   const facadeGeo = shade(new THREE.ShapeGeometry(facadeShape, 4), (x, y) => {
     // warmer near the door, falling off toward the corners
     const d = Math.hypot(x / 2.2, (y - doorH * 0.5) / 2.6)
@@ -170,12 +185,13 @@ export function createFoyer({ door, projects, posterTextures, lowPower, reducedM
   thin(0.025, doorH + 0.34, edgeW / 2, (doorH + 0.34) / 2, WALL_Z + 0.15, brass)
   thin(edgeW, 0.025, 0, doorH + 0.34, WALL_Z + 0.15, brass)
 
-  // a brass line at hand height, broken by the door surround
+  // a brass line at hand height, broken by every door surround
   const line = basic(0x7d6236)
   const doorEdge = doorW / 2 + 0.62
   for (const s of [-1, 1]) {
-    const len = HALF_W - doorEdge
-    thin(len, 0.025, s * (doorEdge + len / 2), 0.62, WALL_Z + 0.012, line)
+    const side = sides.find((d) => Math.sign(d.x) === s)
+    const breaks = side ? [[doorEdge, SIDE_X - SIDE_W / 2 - 0.4], [SIDE_X + SIDE_W / 2 + 0.4, HALF_W]] : [[doorEdge, HALF_W]]
+    for (const [a, b] of breaks) thin(b - a, 0.025, s * (a + b) / 2, 0.62, WALL_Z + 0.012, line)
   }
 
   // ---------- a classical doorway: fluted columns carrying an entablature, an urn at each end ----------
@@ -186,10 +202,11 @@ export function createFoyer({ door, projects, posterTextures, lowPower, reducedM
   const COL_X = doorW / 2 + 0.8
   const COL_H = 4.45
   const ENT_Z = WALL_Z + 0.3
+  const mainWashes = []
   for (const s of [-1, 1]) {
     add(column({ height: COL_H }), s * COL_X, 0, ENT_Z)
     // the light falling on the stone behind each column
-    add(new THREE.Mesh(new THREE.PlaneGeometry(1.6, 4.2), additive(wash, 0xffcf8a, 0.35)), s * COL_X, 2.4, WALL_Z + 0.016)
+    mainWashes.push(add(new THREE.Mesh(new THREE.PlaneGeometry(1.6, 4.2), additive(wash, 0xffcf8a, 0.35)), s * COL_X, 2.4, WALL_Z + 0.016).material)
   }
   const entW = COL_X * 2 + 0.7
   add(new THREE.Mesh(new THREE.BoxGeometry(entW, 0.34, 0.56), marbleStone), 0, COL_H + 0.17, ENT_Z)
@@ -224,64 +241,126 @@ export function createFoyer({ door, projects, posterTextures, lowPower, reducedM
   const titleMat = basic(0xffffff, { map: titleTex, transparent: true, depthWrite: false })
   add(new THREE.Mesh(new THREE.PlaneGeometry(TITLE_W, TITLE_W / 4), titleMat), 0, 6.12, WALL_Z + 0.01)
 
-  // ---------- the hang: every work, 01–06 left of the door and 07–12 right, read left to right ----------
-  const cols = hangColumns()
-  const layout = [
-    ...cols.flat().map((s) => ({ ...s, x: -s.x })), // left: far column first
-    ...cols.slice().reverse().flat(), // right: door column first
-  ]
+  // ---------- the main door's wing, cut into the frieze ----------
+  const friezeCanvas = document.createElement('canvas')
+  friezeCanvas.width = 2048
+  friezeCanvas.height = 160
+  const friezeTex = new THREE.CanvasTexture(friezeCanvas)
+  friezeTex.colorSpace = THREE.SRGBColorSpace
+  friezeTex.anisotropy = 4
+  const paintFrieze = () => {
+    drawFrieze(friezeCanvas.getContext('2d'), friezeCanvas.width, friezeCanvas.height, wings[0].name.toUpperCase())
+    friezeTex.needsUpdate = true
+  }
+  paintFrieze()
+  add(new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4 * (160 / 2048)), basic(0xffffff, { map: friezeTex, transparent: true, depthWrite: false })), 0, COL_H + 0.19, ENT_Z + 0.283)
+
+  // ---------- the side doors: architrave, a lit niche in the wing's colour, its first work, its name above ----------
+  const hitTargets = []
+  const doors = [] // hover state per door: { wing, hover, lights: [[material, rest, lit]] }
+  const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })
+  const hitArea = (wing, w, h, x, y) => {
+    const m = add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), hitMat), x, y, WALL_Z + 0.25)
+    m.userData.wing = wing.id
+    hitTargets.push(m)
+  }
+  doors.push({ wing: wings[0].id, hover: 0, lights: mainWashes.map((m) => [m, m.opacity, m.opacity + 0.25]) })
+  hitArea(wings[0], doorW + 0.7, doorH + 0.4, 0, (doorH + 0.4) / 2)
 
   const shadowMat = basic(0x000000, { map: shadowTexture(), transparent: true, depthWrite: false, opacity: 0.85 })
-  const hitTargets = []
-  const works = []
-  projects.forEach((p, pi) => {
-    const spot = layout[pi]
-    if (!spot) return // more works than places on the wall: the hall still has them all
-    const w = spot.w
-    const imgW = w / (1 + 2 * (MAT + GOLD))
-    const imgH = imgW / POSTER_ASPECT
-    const matW = imgW * (1 + 2 * MAT)
-    const matH = imgH + imgW * 2 * MAT
-    const h = imgH + imgW * 2 * (MAT + GOLD)
+  const signs = []
+  for (const { x, wing } of sides) {
+    const count = projects.filter((p) => p.wing === wing.id).length
+    const tint = new THREE.Color(wing.tint)
+    const paint = (base, k, mul = 1) => new THREE.Color(base).lerp(tint, k).multiplyScalar(mul)
 
-    // the wall behind it: a soft shadow and the pool of its light
-    add(new THREE.Mesh(new THREE.PlaneGeometry(w * 1.35, h * 1.5), shadowMat), spot.x + 0.06, spot.y - 0.08, WALL_Z + 0.004)
-    const glow = add(new THREE.Mesh(new THREE.PlaneGeometry(w * 1.7, h * 2.4), additive(wash, 0xffdcaa, GLOW)), spot.x, spot.y + h * 0.2, WALL_Z + 0.006)
+    // the niche: a back wall lit from above in the wing's colour, darker sides, a stone floor
+    const backZ = WALL_Z - NICHE
+    const fromTop = (lo, hi) => (px, py) => lo + (hi - lo) * Math.min(1, Math.max(0, py / SIDE_H + 0.5))
+    add(new THREE.Mesh(shade(new THREE.PlaneGeometry(SIDE_W, SIDE_H, 1, 8), fromTop(0.55, 1.05)), basic(paint(0x2c2622, 0.55), { vertexColors: true })), x, SIDE_H / 2, backZ)
+    for (const s of [-1, 1]) {
+      const side = new THREE.Mesh(shade(new THREE.PlaneGeometry(NICHE, SIDE_H, 1, 8), fromTop(0.45, 0.85)), basic(paint(0x231e1b, 0.4, 0.8), { vertexColors: true }))
+      side.rotation.y = -s * Math.PI / 2
+      add(side, x + (s * SIDE_W) / 2, SIDE_H / 2, backZ + NICHE / 2)
+    }
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(SIDE_W, NICHE), basic(0x120f0e))
+    top.rotation.x = Math.PI / 2
+    add(top, x, SIDE_H, backZ + NICHE / 2)
+    const sill = new THREE.Mesh(new THREE.PlaneGeometry(SIDE_W, NICHE), basic(0x1b1715, { map: marble }))
+    sill.rotation.x = -Math.PI / 2
+    add(sill, x, 0.004, backZ + NICHE / 2)
+    const nicheWash = add(new THREE.Mesh(new THREE.PlaneGeometry(SIDE_W * 1.1, SIDE_H * 1.1), additive(wash, 0xffdcaa, 0.22)), x, SIDE_H * 0.62, backZ + 0.004)
 
-    // gilt edge, white mat, the work
-    const art = add(new THREE.Group(), spot.x, spot.y, WALL_Z + 0.03)
-    const gilt = add(new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), brass), 0, 0, 0, art)
-    const topLit = (x, y) => 0.82 + 0.18 * Math.min(1, Math.max(0, y / matH + 0.5))
-    add(new THREE.Mesh(shade(new THREE.PlaneGeometry(matW, matH, 1, 6), topLit), basic(0xf1ebe0, { vertexColors: true })), 0, 0, 0.026, art)
-    add(new THREE.Mesh(new THREE.PlaneGeometry(imgW, imgH), basic(0xffffff, { map: posterTextures[pi], toneMapped: false })), 0, 0, 0.027, art)
-    gilt.userData.pi = pi
-    hitTargets.push(gilt)
+    // the wing's first work, hung in the niche: a glimpse of what's through the door
+    const pi = projects.findIndex((p) => p.wing === wing.id)
+    if (pi >= 0) {
+      const w = 1.0
+      const imgW = w / (1 + 2 * (MAT + GOLD))
+      const imgH = imgW / POSTER_ASPECT
+      const matW = imgW * (1 + 2 * MAT)
+      const matH = imgH + imgW * 2 * MAT
+      const h = imgH + imgW * 2 * (MAT + GOLD)
+      const y = 1.72
+      add(new THREE.Mesh(new THREE.PlaneGeometry(w * 1.35, h * 1.5), shadowMat), x + 0.05, y - 0.07, backZ + 0.006)
+      const art = add(new THREE.Group(), x, y, backZ + 0.03)
+      add(new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.04), brass), 0, 0, 0, art)
+      const lit = (px, py) => 0.82 + 0.18 * Math.min(1, Math.max(0, py / matH + 0.5))
+      add(new THREE.Mesh(shade(new THREE.PlaneGeometry(matW, matH, 1, 6), lit), basic(0xf1ebe0, { vertexColors: true })), 0, 0, 0.021, art)
+      add(new THREE.Mesh(new THREE.PlaneGeometry(imgW, imgH), basic(0xffffff, { map: posterTextures[pi], toneMapped: false })), 0, 0, 0.022, art)
+    }
 
-    // its brass number plate
+    // architrave: stone posts and lintel, a cap, a brass edge and a pale reveal
+    const POST = 0.26
+    for (const s of [-1, 1]) add(new THREE.Mesh(new THREE.BoxGeometry(POST, SIDE_H + POST, 0.12), stone), x + s * (SIDE_W / 2 + POST / 2), (SIDE_H + POST) / 2, WALL_Z + 0.06)
+    add(new THREE.Mesh(new THREE.BoxGeometry(SIDE_W + POST * 2, POST, 0.12), stone), x, SIDE_H + POST / 2, WALL_Z + 0.06)
+    add(new THREE.Mesh(new THREE.BoxGeometry(SIDE_W + POST * 2 + 0.34, 0.08, 0.22), stone), x, SIDE_H + POST + 0.04, WALL_Z + 0.11)
+    const revealMat = basic(0xbfb3a0)
+    thin(0.03, SIDE_H, x - SIDE_W / 2, SIDE_H / 2, WALL_Z + 0.13, revealMat)
+    thin(0.03, SIDE_H, x + SIDE_W / 2, SIDE_H / 2, WALL_Z + 0.13, revealMat)
+    thin(SIDE_W + 0.03, 0.03, x, SIDE_H, WALL_Z + 0.13, revealMat)
+    const edgeW = SIDE_W + POST * 2
+    thin(0.025, SIDE_H + POST, x - edgeW / 2, (SIDE_H + POST) / 2, WALL_Z + 0.13, brass)
+    thin(0.025, SIDE_H + POST, x + edgeW / 2, (SIDE_H + POST) / 2, WALL_Z + 0.13, brass)
+    thin(edgeW, 0.025, x, SIDE_H + POST, WALL_Z + 0.13, brass)
+
+    // its name, lettered above
     const c = document.createElement('canvas')
-    c.width = 256
-    c.height = Math.round((256 * PLATE_H) / PLATE_W)
-    const ctx = c.getContext('2d')
-    drawBrass(ctx, c.width, c.height)
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.font = '600 48px Archivo, sans-serif'
-    engrave(ctx, String(pi + 1).padStart(2, '0'), c.width / 2, c.height / 2 + 2)
-    const plateTex = new THREE.CanvasTexture(c)
-    plateTex.colorSpace = THREE.SRGBColorSpace
-    plateTex.anisotropy = 4
-    const plateY = spot.y - h / 2 - 0.035 - PLATE_H / 2
-    add(new THREE.Mesh(new THREE.BoxGeometry(PLATE_W, PLATE_H, 0.012), basic(0xffffff, { map: plateTex })), spot.x, plateY, WALL_Z + 0.01)
+    c.width = 2048
+    c.height = 512
+    const tex = new THREE.CanvasTexture(c)
+    tex.colorSpace = THREE.SRGBColorSpace
+    tex.anisotropy = 4
+    const paintSign = () => {
+      drawWingSign(c.getContext('2d'), c.width, c.height, wing.name, `${wing.about} · ${worksLabel(count)}`)
+      tex.needsUpdate = true
+    }
+    paintSign()
+    signs.push(paintSign)
+    const SIGN_W = 3.6
+    add(new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W, SIGN_W / 4), basic(0xffffff, { map: tex, transparent: true, depthWrite: false })), x, SIDE_H + 0.95, WALL_Z + 0.01)
 
-    works.push({ pi, art, glow, hover: 0 })
-  })
+    // the light on the stone around it, a chandelier in front, a pool on the floor
+    const wallWash = add(new THREE.Mesh(new THREE.PlaneGeometry(4.2, 5.8), additive(wash, 0xffd9a0, 0.2)), x, 3.0, WALL_Z + 0.002)
+    add(chandelier({ brass, ceilingY: HEIGHT - 0.22, drop: 0.9, scale: 1.05 }), x, 0, WALL_Z + 1.7)
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), additive(spillTexture(), 0xffe2b8, 0.16))
+    pool.rotation.x = -Math.PI / 2
+    add(pool, x, 0.012, WALL_Z + 1.4)
 
-  // a crystal chandelier over each half of the hang, and the light it spreads on the wall
-  for (const s of [-1, 1]) {
-    const x = (s * (HANG_NEAR + HANG_FAR)) / 2
-    add(new THREE.Mesh(new THREE.PlaneGeometry(HANG_FAR - HANG_NEAR + 2.4, 5.6), additive(wash, 0xffd9a0, 0.26)), x, 3.4, WALL_Z + 0.002)
-    add(chandelier({ brass, ceilingY: HEIGHT - 0.22, drop: 1.05, scale: 1.15 }), s * 5, 0, WALL_Z + 1.6)
+    doors.push({
+      wing: wing.id,
+      hover: 0,
+      revealMat,
+      lights: [[nicheWash.material, 0.22, 0.5], [wallWash.material, 0.2, 0.34], [pool.material, 0.16, 0.3]],
+    })
+    hitArea(wing, SIDE_W + POST * 2 + 0.3, SIDE_H + 1.9, x, (SIDE_H + 1.9) / 2)
   }
+  Promise.all([document.fonts.load('500 80px Archivo'), document.fonts.load('italic 400 40px Newsreader')]).then(
+    () => {
+      paintFrieze()
+      signs.forEach((paint) => paint())
+    },
+    () => {},
+  )
 
   // ---------- rope line leading to the door ----------
   const postGeo = new THREE.CylinderGeometry(0.028, 0.034, 0.9, 16)
@@ -307,10 +386,12 @@ export function createFoyer({ door, projects, posterTextures, lowPower, reducedM
   spill.rotation.x = -Math.PI / 2
   add(spill, 0, 0.012, WALL_Z + 3.2)
 
-  let hovered = -1
+  let hovered = null
   return {
-    /** The framed works, for picking: each carries userData.pi. */
+    /** The doors, for picking: each carries userData.wing. */
     hitTargets,
+    /** Where each side door stands, in the door's local space: its centre, its threshold and the niche's back wall. */
+    sideDoors: Object.fromEntries(sides.map((d) => [d.wing.id, { x: d.x, threshold: WALL_Z + 0.1, back: WALL_Z - NICHE }])),
     get hasReflection() {
       return !!reflector
     },
@@ -324,20 +405,20 @@ export function createFoyer({ door, projects, posterTextures, lowPower, reducedM
       floor.material.opacity = 1
       floor.material.needsUpdate = true
     },
-    /** Point at a work (-1 for none): it comes a little off the wall and its light comes up. */
-    setHover(pi) {
-      hovered = pi
+    /** Point at a wing's door (null for none): its light comes up. */
+    setHover(wing) {
+      hovered = wing
     },
     /** Ease hover states while the visitor is in (or can see) the foyer. */
     update(dt, active) {
       if (reflector) reflector.visible = active
       floor.material.opacity = active && reflector ? 0.82 : 1
       if (!active) return
-      const k = 1 - Math.exp(-dt * 12)
-      for (const wk of works) {
-        wk.hover += ((wk.pi === hovered ? 1 : 0) - wk.hover) * k
-        wk.art.position.z = WALL_Z + 0.03 + (reducedMotion ? 0 : wk.hover * LIFT)
-        wk.glow.material.opacity = GLOW + wk.hover * 0.3
+      const k = reducedMotion ? 1 : 1 - Math.exp(-dt * 10)
+      for (const d of doors) {
+        d.hover += ((d.wing === hovered ? 1 : 0) - d.hover) * k
+        for (const [m, rest, lit] of d.lights) m.opacity = rest + (lit - rest) * d.hover
+        d.revealMat?.color.setRGB(0.75 + 0.2 * d.hover, 0.7 + 0.21 * d.hover, 0.63 + 0.19 * d.hover, THREE.SRGBColorSpace)
       }
     },
   }

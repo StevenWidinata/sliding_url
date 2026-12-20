@@ -4,7 +4,7 @@ import './styles/hud.css'
 import './styles/detail.css'
 import './styles/intro.css'
 import './styles/search.css'
-import { projects } from './projects.js'
+import { projects, WINGS } from './projects.js'
 import { createGallery, webglAvailable } from './gallery.js'
 import { createHud, addPill } from './ui.js'
 import { createDetail } from './detail.js'
@@ -29,14 +29,15 @@ const audio = createAudio()
 const enterHooks = [() => audio.start()]
 let entered = false
 let enter = () => {}
-// the works on the foyer wall become clickable once the entrance is ready
+// the wing doors in the foyer become clickable once the entrance is ready
 let introReady = false
 let foyerTarget = null
 const intro = createIntro({
   manager,
   count: projects.length,
+  wings: WINGS,
   reducedMotion,
-  onEnter: (pi) => enter(pi),
+  onEnter: (wing) => enter(wing),
   onReady: () => {
     introReady = true
     foyerTarget?.setFoyerPickable(true)
@@ -72,7 +73,7 @@ async function boot() {
   gallery.setTheme(theme.current)
   foyerTarget = gallery
   if (introReady) gallery.setFoyerPickable(true)
-  gallery.on('foyerPick', (pi) => intro.enter(pi))
+  gallery.on('foyerPick', (wing) => intro.enter(wing))
 
   let detail = null
   const open = (pi) => detail && detail.open(pi)
@@ -195,21 +196,22 @@ async function boot() {
   if (hasWebGL) requestAnimationFrame(() => intro.sceneReady())
   else intro.ready()
 
-  enter = (picked = -1) => {
+  enter = (wing = null) => {
     entered = true
     gallery.setFoyerPickable(false)
     enterHooks.forEach((fn) => fn())
-    gallery.playIntro(2.8)
+    gallery.playIntro(2.8, wing)
     setTimeout(
       () => {
         if (!hasWebGL) return
         gallery.setInteractive(true)
         hud.setVisible(true)
-        // a work picked on the foyer wall, or a deep link (/#slug), walks to that project and opens it
-        const fromHash = projects.findIndex((p) => `#${p.slug}` === location.hash)
-        if (fromHash >= 0) history.replaceState(null, '', location.pathname)
-        const linked = picked >= 0 ? picked : fromHash
-        if (linked >= 0) gallery.goToProject(linked).then(() => detail.open(linked))
+        // a deep link (/#slug) walks to that project and opens it
+        const linked = projects.findIndex((p) => `#${p.slug}` === location.hash)
+        if (linked >= 0) {
+          history.replaceState(null, '', location.pathname)
+          gallery.goToProject(linked).then(() => detail.open(linked))
+        }
       },
       reducedMotion ? 300 : 2600,
     )

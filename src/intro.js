@@ -1,18 +1,13 @@
 // Exhibition entrance over the live 3D foyer. The title is lettered on the foyer wall, so this layer
 // only holds what the scene can't: the loading line, the Enter button and a title for screen readers.
-// Enter (or picking a work on the wall) walks you through the doorway.
-export function createIntro({ manager, count, reducedMotion, onEnter, onReady = () => {} }) {
+// Enter walks you through the main door into the first wing; the other wings' doors can be
+// clicked in the scene, or picked here (the only way on phones, where they sit outside the view).
+export function createIntro({ manager, count, wings = [], reducedMotion, onEnter, onReady = () => {} }) {
   const root = document.createElement('div')
   root.className = 'intro'
   const touch = matchMedia('(pointer: coarse)').matches
-  // on narrow portrait screens the hang sits outside the view, so don't point at it
-  const wallInView = !matchMedia('(max-aspect-ratio: 1/1)').matches
-  const note = [
-    'Sound on',
-    wallInView && (touch ? 'or tap a work on the wall' : 'or click a work on the wall'),
-    !touch && 'Esc leaves a room',
-  ].filter(Boolean).join(' · ')
-  const noteText = note === 'Sound on' ? 'Sound on for the full experience' : note
+  const others = wings.slice(1)
+  const noteText = touch ? 'Sound on for the full experience' : 'Sound on · Esc leaves a room'
   root.innerHTML = `
     <h1 class="sr-only">Steven Widinata, collected works: an exhibition of ${count} projects</h1>
     <div class="intro__foot">
@@ -22,6 +17,13 @@ export function createIntro({ manager, count, reducedMotion, onEnter, onReady = 
       <button class="intro__enter" type="button" disabled>
         <span class="intro__enter-label">Hanging the works</span>
       </button>
+      ${
+        others.length
+          ? `<p class="intro__wings">or go straight to ${others
+              .map((w) => `<button class="intro__wing" type="button" data-wing="${w.id}" disabled>the ${w.name}</button>`)
+              .join(' or ')}</p>`
+          : ''
+      }
       <p class="intro__note">${noteText}</p>
     </div>
   `
@@ -48,7 +50,8 @@ export function createIntro({ manager, count, reducedMotion, onEnter, onReady = 
       isReady = true
       root.classList.add('is-ready')
       btn.disabled = false
-      label.textContent = 'Enter the gallery'
+      root.querySelectorAll('.intro__wing').forEach((b) => (b.disabled = false))
+      label.textContent = wings.length ? `Enter the ${wings[0].name}` : 'Enter the gallery'
       onReady()
     }, delay)
   }
@@ -58,14 +61,15 @@ export function createIntro({ manager, count, reducedMotion, onEnter, onReady = 
   // nothing queued (or very slow network): never trap the visitor
   setTimeout(() => !isReady && ready(), 9000)
 
-  /** Leave the entrance; `pi` walks straight to that work. */
-  const enter = (pi = -1) => {
+  /** Leave the entrance through a wing's door (the main door when none is given). */
+  const enter = (wing = null) => {
     if (!isReady || root.classList.contains('is-leaving')) return
     root.classList.add('is-leaving')
-    onEnter(pi)
+    onEnter(wing)
     setTimeout(() => root.remove(), reducedMotion ? 300 : 1900)
   }
   btn.addEventListener('click', () => enter())
+  root.querySelectorAll('.intro__wing').forEach((b) => b.addEventListener('click', () => enter(b.dataset.wing)))
   // Enter or Space anywhere on the entrance goes in, without stealing focus for a ring on load
   const onKey = (e) => {
     if (!document.body.contains(root)) return window.removeEventListener('keydown', onKey)
