@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { homedir, tmpdir } from 'node:os'
-import { projects } from '../src/projects.js'
+import { allWorks as projects } from '../src/projects.js'
 
 const OUT = new URL('../public/posters/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
 const VIEW = { width: 1280, height: 800 }

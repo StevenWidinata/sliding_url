@@ -4,7 +4,8 @@ import './styles/hud.css'
 import './styles/detail.css'
 import './styles/intro.css'
 import './styles/search.css'
-import { projects, WINGS } from './projects.js'
+import './styles/arena.css'
+import { projects, allWorks, competitions, WINGS } from './projects.js'
 import { createGallery, webglAvailable } from './gallery.js'
 import { createHud, addPill } from './ui.js'
 import { createDetail } from './detail.js'
@@ -17,6 +18,7 @@ import { createIndexView } from './indexview.js'
 import { createPalette } from './palette.js'
 import { createTheme, THEME_ICONS } from './theme.js'
 import { createTilt } from './tilt.js'
+import { createArena } from './arena.js'
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 const lowPower = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4
@@ -34,7 +36,7 @@ let introReady = false
 let foyerTarget = null
 const intro = createIntro({
   manager,
-  count: projects.length,
+  count: allWorks.length,
   wings: WINGS,
   reducedMotion,
   onEnter: (wing) => enter(wing),
@@ -55,6 +57,7 @@ function galleryStub() {
     setTilt() {},
     setFoyerPickable() {},
     playIntro() {},
+    reveal() {},
     next() {},
     prev() {},
     goToProject: async () => {},
@@ -68,7 +71,7 @@ async function boot() {
   await Promise.race([document.fonts.load('800 40px Archivo'), new Promise((r) => setTimeout(r, 2500))])
 
   const gallery = hasWebGL
-    ? createGallery({ container: document.getElementById('stage'), projects, manager, reducedMotion, lowPower })
+    ? createGallery({ container: document.getElementById('stage'), projects, works: allWorks, manager, reducedMotion, lowPower })
     : galleryStub()
   gallery.setTheme(theme.current)
   foyerTarget = gallery
@@ -88,18 +91,64 @@ async function boot() {
   gallery.on('interact', () => hud.hideHint())
   detail = createDetail({ projects, gallery, hud, reducedMotion })
 
+  // the Arena: competition works, on a desktop of their own (from its door, the HUD, the index or search)
+  let index = null
+  const arena = createArena({
+    competitions,
+    reducedMotion,
+    onClose: () => {
+      if (!hasWebGL) return
+      // back in the Studio: the first time, this is where the hall first shows
+      gallery.reveal()
+      if (index.isOpen) return
+      gallery.setInteractive(true)
+      hud.setVisible(true)
+    },
+  })
+  let arenaSlug = null // the file to open when the walk through its door arrives
+  const openArena = async (slug = null) => {
+    if (detail.isOpen) await detail.close()
+    if (hasWebGL && index.isOpen) index.close()
+    gallery.setInteractive(false)
+    hud.setVisible(false)
+    arena.open(slug)
+  }
+  gallery.on('through', (wing) => {
+    if (wing !== 'arena') return
+    arena.open(arenaSlug)
+    arenaSlug = null
+  })
+
   // index grid + Ctrl+K search
-  const index = createIndexView({ projects, gallery, hud, getDetail: () => detail, standalone: !hasWebGL })
-  const palette = createPalette({
+  index = createIndexView({
     projects,
-    onPick: async (pi) => {
+    competitions,
+    gallery,
+    hud,
+    getDetail: () => detail,
+    onArena: (slug) => openArena(slug),
+    standalone: !hasWebGL,
+  })
+  const palette = createPalette({
+    projects: allWorks,
+    onPick: async (i) => {
       if (!entered) return
+      const p = allWorks[i]
+      if (arena.has(p.slug)) return openArena(p.slug)
+      if (arena.isOpen) arena.close()
+      const pi = projects.indexOf(p)
       if (detail.isOpen) await detail.close()
       if (index.isOpen) index.close()
       if (!hasWebGL) return index.openProject(pi)
       await gallery.goToProject(pi)
       detail.open(pi)
     },
+  })
+  addPill(hud.pills, {
+    label: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4.5l2 2H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="currentColor"/></svg><span class="pill__text">Arena</span>`,
+    title: 'Open the Arena: works built for competitions',
+    onClick: () => openArena(),
+    order: 2,
   })
   addPill(hud.pills, {
     label: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="pill__text">${/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</span>`,
@@ -111,7 +160,7 @@ async function boot() {
     label: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" fill="currentColor"/><rect x="14" y="3" width="7" height="7" fill="currentColor"/><rect x="3" y="14" width="7" height="7" fill="currentColor"/><rect x="14" y="14" width="7" height="7" fill="currentColor"/></svg><span class="pill__text">Index</span>`,
     title: 'Index of all works',
     onClick: () => index.open(),
-    order: 2,
+    order: 2.5,
   })
 
   if (hasWebGL) createLiving({ gallery, detail, projects, reducedMotion })
@@ -138,6 +187,7 @@ async function boot() {
     nameplates?.setSites(s)
     index.setSites(s)
     palette.setSites(s)
+    arena.setSites(s)
     refreshStatusText()
   })
 
@@ -200,6 +250,19 @@ async function boot() {
     entered = true
     gallery.setFoyerPickable(false)
     enterHooks.forEach((fn) => fn())
+    // a deep link (/#slug) to an Arena work goes in through the Arena's door, straight to its file
+    const hashSlug = location.hash.slice(1)
+    if (arena.has(hashSlug)) {
+      wing = 'arena'
+      arenaSlug = hashSlug
+      history.replaceState(null, '', location.pathname)
+    }
+    if (wing === 'arena') {
+      // the gallery walks to the Arena's door and emits 'through' when it gets there
+      if (!hasWebGL) arena.open(arenaSlug)
+      gallery.playIntro(2.8, wing)
+      return
+    }
     gallery.playIntro(2.8, wing)
     setTimeout(
       () => {

@@ -59,7 +59,11 @@ const onRing = (r, th, y, out) => out.set(r * Math.sin(th), y, r * Math.cos(th))
 const radial = (th, out) => out.set(Math.sin(th), 0, Math.cos(th))
 const tangent = (th, out) => out.set(Math.cos(th), 0, -Math.sin(th))
 
-export function createGallery({ container, projects, manager, reducedMotion = false, lowPower = false }) {
+/**
+ * @param projects the works hung in the hall
+ * @param works every work (the foyer's doors show works that hang elsewhere too)
+ */
+export function createGallery({ container, projects, works = projects, manager, reducedMotion = false, lowPower = false }) {
   const N = projects.length
   let SLOTS = N * Math.max(1, Math.ceil(MIN_SLOTS / N))
   if (SLOTS % 2) SLOTS += N // even, so inner/outer alternate cleanly all the way round
@@ -70,7 +74,7 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
   const PATH_R = RC // the visitor walks down the middle of the hall
   const THETA_DOOR = 0 // opposite the first work (inner wall), between two outer works
 
-  const listeners = { center: [], open: [], interact: [], foyerPick: [] }
+  const listeners = { center: [], open: [], interact: [], foyerPick: [], through: [] }
   const emit = (type, ...args) => listeners[type].forEach((fn) => fn(...args))
 
   // ---------- renderer / scene ----------
@@ -363,7 +367,15 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
   lintel.position.set(0, DOOR_H + (HALL_H - DOOR_H) / 2, 0.19)
   door.add(lintel)
 
-  const foyer = createFoyer({ door, projects, wings: WINGS, posterTextures, lowPower, reducedMotion, doorW: DOOR_W, doorH: DOOR_H })
+  // posters for works that don't hang in the hall, made only when a door shows one
+  const extraPosters = new Map()
+  const posterOf = (p) => {
+    const pi = projects.indexOf(p)
+    if (pi >= 0) return posterTextures[pi]
+    if (!extraPosters.has(p)) extraPosters.set(p, createPosterTextures([p], manager, renderer)[0])
+    return extraPosters.get(p)
+  }
+  const foyer = createFoyer({ door, works, wings: WINGS, posterOf, lowPower, reducedMotion, doorW: DOOR_W, doorH: DOOR_H })
 
   // ---------- theme (cross-fades between palettes) ----------
   const COLOR_KEYS = ['bg', 'wall', 'floor', 'ceiling', 'sky', 'line', 'guide', 'base', 'brass', 'mat', 'bevel', 'panel', 'groove']
@@ -747,11 +759,13 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
       veil = smooth(0.55, 0.97, se.t)
       inside = 0
       if (se.t >= 1) {
-        // through: stand at the wing's first work and let the view come back
+        // through: stand at the wing's first work and let the view come back (a wing that doesn't
+        // hang in the hall keeps the view dipped and takes over from here, see reveal())
         offset = target = se.slot
         intro.u = 1
         sideEntry = null
-        veilFade = true
+        veilFade = !se.hold
+        if (se.hold) emit('through', se.wing)
         walkPose(offset)
         camPos.copy(walkPos)
         camLook.copy(walkLook)
@@ -887,18 +901,27 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
     /**
      * Walk in from the foyer. The main door (or no wing) goes through the doorway to No. 01; a side
      * door walks up to that door and through it, the view dips, and you're at the wing's first work.
+     * A wing with no works in the hall (the Arena) stops at the dip and emits 'through' instead:
+     * call reveal() to let the hall show (you're then standing at No. 01).
      */
     playIntro(dur = 2.8, wing = null) {
       setFoyerHover(null)
       const sideDoor = wing && foyer.sideDoors[wing]
       if (sideDoor) {
-        const slot = wingStartSlot(wing)
+        const hold = !projects.some((p) => p.wing === wing)
+        const slot = hold ? 0 : wingStartSlot(wing)
         if (reducedMotion) {
           offset = target = slot
           intro.u = 1
+          if (hold) {
+            veil = 1
+            emit('through', wing)
+          }
           return
         }
         sideEntry = {
+          hold,
+          wing,
           t: 0,
           walk: Math.max(1.2, dur * 0.55),
           slot,
@@ -915,6 +938,10 @@ export function createGallery({ container, projects, manager, reducedMotion = fa
       }
       intro.dur = dur
       intro.playing = true
+    },
+    /** Fade back in from a held dip (after a side door that doesn't lead into the hall). */
+    reveal() {
+      if (veil > 0) veilFade = true
     },
     /** Walk up to (1) or back from (0) the current work. */
     dollyTo(to, dur = 0.7) {

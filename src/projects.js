@@ -1,13 +1,13 @@
-// Every project hung in the gallery, grouped into three wings.
+// Every project, in one of two wings.
 // To take a "Coming soon" project live: paste its URL into `url`, then run `npm run capture`.
 // `github` is "owner/repo"; repos not owned by StevenWidinata are shown as team repos.
-// `wing` is one of the ids in WINGS below; the hall hangs the wings in that order.
+// `wing` is one of the ids in WINGS below. Studio works hang in the 3D hall; Arena works are files
+// on the Arena's desktop, in a folder per `competition` (required for them).
 
-/** The three wings, in the order you walk them. `about` is the line under the name; `tint` colours its walls. */
+/** The two wings, each behind its own door in the foyer. `about` is the line under the name; `tint` is its colour. */
 export const WINGS = [
-  { id: 'studio', name: 'Studio', about: 'Real projects', tint: '#c39a5c' },
+  { id: 'studio', name: 'Studio', about: 'Things I built', tint: '#c39a5c' },
   { id: 'arena', name: 'Arena', about: 'Built for competitions', tint: '#9c4034' },
-  { id: 'workshop', name: 'Workshop', about: 'Tools to ease the work', tint: '#4d7568' },
 ]
 
 const works = [
@@ -25,7 +25,7 @@ const works = [
   },
   {
     slug: 'gaming_devv',
-    wing: 'workshop',
+    wing: 'studio',
     title: 'Game Finder',
     kicker: 'Daily games directory',
     year: 2026,
@@ -49,7 +49,7 @@ const works = [
   },
   {
     slug: 'lazy_devv',
-    wing: 'workshop',
+    wing: 'studio',
     title: 'Lazy Dev',
     kicker: 'One prompt. Every AI.',
     year: 2026,
@@ -74,6 +74,7 @@ const works = [
   {
     slug: 'mercusoar',
     wing: 'arena',
+    competition: 'STACK 2026',
     title: 'Mercusoar',
     kicker: 'Lab help, no raised hands',
     year: 2026,
@@ -97,7 +98,7 @@ const works = [
   },
   {
     slug: 'recallzy',
-    wing: 'workshop',
+    wing: 'studio',
     title: 'Recallzy',
     kicker: 'AI study quizzes',
     year: 2026,
@@ -145,7 +146,7 @@ const works = [
   },
   {
     slug: 'usaha_baru',
-    wing: 'workshop',
+    wing: 'studio',
     title: 'Usaha Baru',
     kicker: 'Electronics shop website',
     year: 2026,
@@ -158,6 +159,7 @@ const works = [
   {
     slug: 'acel_academy',
     wing: 'arena',
+    competition: 'Ureeka',
     title: 'Acel Academy',
     kicker: 'Online courses',
     year: 2026,
@@ -182,6 +184,7 @@ const works = [
   {
     slug: 'trustped',
     wing: 'arena',
+    competition: 'COMPFEST UI',
     title: 'TrustPed',
     kicker: 'Fraud risk AI',
     year: 2026,
@@ -199,8 +202,22 @@ const order = (p) => {
   return i
 }
 
-// grouped by wing; inside a wing, works keep the order they're listed in above
-export const projects = works.map((p, i) => [p, i]).sort((a, b) => order(a[0]) - order(b[0]) || a[1] - b[1]).map(([p]) => p)
+for (const p of works) if (p.wing === 'arena' && !p.competition) throw new Error(`projects.js: ${p.slug} is in the Arena but has no competition`)
+
+/** Every work, grouped by wing; inside a wing, works keep the order they're listed in above. */
+export const allWorks = works.map((p, i) => [p, i]).sort((a, b) => order(a[0]) - order(b[0]) || a[1] - b[1]).map(([p]) => p)
+
+/** The works hung in the 3D hall (the Studio), numbered in this order. */
+export const projects = allWorks.filter((p) => p.wing !== 'arena')
+
+/** The Arena's works: files on its desktop. */
+export const arenaWorks = allWorks.filter((p) => p.wing === 'arena')
+
+/** The Arena's folders: one per competition, in the order their first work is listed. */
+export const competitions = [...new Set(arenaWorks.map((p) => p.competition))].map((name) => ({
+  name,
+  works: arenaWorks.filter((p) => p.competition === name),
+}))
 
 /** The wing a work belongs to. */
 export const wingOf = (p) => WINGS.find((w) => w.id === p.wing)

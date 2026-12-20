@@ -82,9 +82,48 @@ function planSvg(plan, projects) {
     </svg>`
 }
 
-export function createIndexView({ projects, gallery, hud, getDetail, standalone = false }) {
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+
+/** The Arena's works, by competition: each opens its file on the Arena's desktop. */
+function arenaSection(competitions, after) {
+  const arena = WINGS.find((w) => w.id === 'arena')
+  const works = competitions.flatMap((c) => c.works)
+  if (!arena || !works.length) return ''
+  return `
+      <section class="wing wing--arena" aria-labelledby="wing-arena">
+        <h3 class="wing__head" id="wing-arena"><span class="wing__swatch" style="background:${arena.tint}" aria-hidden="true"></span><span class="wing__name">${arena.name}</span><span class="wing__about">${arena.about} · ${works.length}</span></h3>
+        <ol class="works">
+        ${works
+          .map((p, k) => {
+            const repo = repoInfo(p)
+            return `
+          <li class="work${p.url ? '' : ' work--soon'}" style="--d:${after + k}">
+            <button class="work__open" type="button" data-arena="${p.slug}" aria-label="Open ${esc(p.title)} in the Arena">
+              <span class="work__media"><img src="${posterSrc(p)}" alt="" loading="lazy" decoding="async" /></span>
+              <span class="work__num" aria-hidden="true"></span>
+              <span class="work__text">
+                <span class="work__title">${esc(p.title)}</span>
+                <span class="work__kicker">${esc(p.competition)}</span>
+                <span class="work__status" data-arena-status="${p.slug}"></span>
+              </span>
+            </button>
+            ${
+              repo
+                ? `<a class="work__gh" href="${repo.url}" target="_blank" rel="noopener" aria-label="${esc(p.title)} on GitHub${repo.team ? ' (team repo)' : ''}" title="github.com/${repo.path}">${GITHUB_ICON}</a>`
+                : ''
+            }
+          </li>`
+          })
+          .join('')}
+        </ol>
+      </section>`
+}
+
+export function createIndexView({ projects, competitions = [], gallery, hud, getDetail, onArena = () => {}, standalone = false }) {
+  const arenaWorks = competitions.flatMap((c) => c.works)
+  const total = projects.length + arenaWorks.length
   const plan = !standalone && gallery.plan ? gallery.plan() : null
-  const live = projects.filter((p) => p.url).length
+  const live = [...projects, ...arenaWorks].filter((p) => p.url).length
   const root = document.createElement('section')
   root.className = 'index'
   root.setAttribute('aria-label', 'Index of all works')
@@ -94,9 +133,9 @@ export function createIndexView({ projects, gallery, hud, getDetail, standalone 
         <p class="index__kicker">Steven Widinata · Collected Works</p>
         <h2 class="index__title">Index <em>of works</em></h2>
         <p class="index__meta">
-          <span>${projects.length} works</span>
+          <span>${total} works</span>
           <span>${statusDot('ok')} ${live} live</span>
-          ${live < projects.length ? `<span>${statusDot('soon')} ${projects.length - live} coming soon</span>` : ''}
+          ${live < total ? `<span>${statusDot('soon')} ${total - live} coming soon</span>` : ''}
         </p>
       </div>
       ${standalone ? '' : '<button class="pill index__close" type="button">Back to gallery</button>'}
@@ -106,7 +145,7 @@ export function createIndexView({ projects, gallery, hud, getDetail, standalone 
         plan
           ? `<figure class="plan">
               ${planSvg(plan, projects)}
-              <figcaption class="plan__cap">Click a number to walk to that work. Each wing is shaded in its colour, with an archway where it begins${plan.slots > plan.works ? `, and every work hangs ${plan.slots / plan.works === 2 ? 'twice' : `${plan.slots / plan.works} times`} around the ring` : ''}.</figcaption>
+              <figcaption class="plan__cap">Click a number to walk to that work${plan.wings.length > 1 ? '. Each wing is shaded in its colour, with an archway where it begins' : ''}${plan.slots > plan.works ? `, and every work hangs ${plan.slots / plan.works === 2 ? 'twice' : `${plan.slots / plan.works} times`} around the ring` : ''}.</figcaption>
             </figure>`
           : ''
       }
@@ -143,6 +182,7 @@ export function createIndexView({ projects, gallery, hud, getDetail, standalone 
         </ol>
       </section>`
         }).join('')}
+        ${arenaSection(competitions, projects.length)}
       </div>
     </div>
   `
@@ -158,8 +198,12 @@ export function createIndexView({ projects, gallery, hud, getDetail, standalone 
   const listeners = []
 
   function renderStatus() {
-    root.querySelectorAll('.work__status').forEach((el) => {
+    root.querySelectorAll('.work__status[data-status]').forEach((el) => {
       const info = statusInfo(projects[+el.dataset.status], sites)
+      el.innerHTML = `${statusDot(info.state)}<span>${info.label}</span>`
+    })
+    root.querySelectorAll('[data-arena-status]').forEach((el) => {
+      const info = statusInfo(arenaWorks.find((p) => p.slug === el.dataset.arenaStatus), sites)
       el.innerHTML = `${statusDot(info.state)}<span>${info.label}</span>`
     })
     root.querySelectorAll('.plan__status').forEach((el) => {
@@ -173,11 +217,11 @@ export function createIndexView({ projects, gallery, hud, getDetail, standalone 
     root.querySelectorAll('[data-pi]').forEach((el) => el.classList.toggle('is-lit', pi !== null && +el.dataset.pi === pi))
   }
   root.addEventListener('pointerover', (e) => {
-    const el = e.target.closest('.work, .plan__spot')
+    const el = e.target.closest('.work[data-pi], .plan__spot')
     highlight(el ? +el.dataset.pi : null)
   })
   root.addEventListener('focusin', (e) => {
-    const el = e.target.closest('.work')
+    const el = e.target.closest('.work[data-pi]')
     highlight(el ? +el.dataset.pi : null)
   })
 
@@ -232,6 +276,8 @@ export function createIndexView({ projects, gallery, hud, getDetail, standalone 
   }
 
   root.addEventListener('click', (e) => {
+    const arenaBtn = e.target.closest('[data-arena]')
+    if (arenaBtn) return onArena(arenaBtn.dataset.arena)
     const btn = e.target.closest('.work__open')
     if (btn) return openProject(+btn.dataset.pi)
     const spot = e.target.closest('.plan__spot')

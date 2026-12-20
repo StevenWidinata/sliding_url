@@ -1,6 +1,6 @@
-// The entrance foyer outside the hall: a dark stone room with three doorways, one per wing. The
-// main door (the first wing) opens straight into the hall under the show's title; the side doors
-// open onto lit niches painted in their wing's colour, each showing that wing's first work.
+// The entrance foyer outside the hall: a dark stone room with a doorway per wing. The main door
+// (the first wing) opens straight into the hall under the show's title; a side door opens onto a
+// lit niche painted in its wing's colour, showing that wing's first work.
 // A rope line, chandeliers and a marble floor.
 // Everything is drawn in the door's local space: x along the wall, y up, z out toward the visitor.
 import * as THREE from 'three'
@@ -82,10 +82,12 @@ function drawFrieze(ctx, w, h, text) {
 const worksLabel = (n) => `${n} ${n === 1 ? 'work' : 'works'}`
 
 /**
- * @param wings the wings in walking order: the first gets the main door, the second the door on
- *   the right (the way the hall turns as you walk in) and the third the door on the left.
+ * @param wings the wings in order: the first gets the main door, the second the door on the right
+ *   (the way the hall turns as you walk in) and a third, if any, the door on the left.
+ * @param works every work, in every wing (the title counts them all)
+ * @param posterOf a work's poster texture
  */
-export function createFoyer({ door, projects, wings, posterTextures, lowPower, reducedMotion, doorW, doorH }) {
+export function createFoyer({ door, works, wings, posterOf, lowPower, reducedMotion, doorW, doorH }) {
   const foyer = new THREE.Group()
   door.add(foyer)
   const basic = (color, extra = {}) => new THREE.MeshBasicMaterial({ color, fog: false, ...extra })
@@ -223,8 +225,8 @@ export function createFoyer({ door, projects, wings, posterTextures, lowPower, r
   add(runner(2, DEPTH - 0.4), 0, 0.006, WALL_Z + 0.2 + (DEPTH - 0.4) / 2)
 
   // ---------- the title, lettered above the door ----------
-  const year = Math.max(...projects.map((p) => p.year || 0)) || new Date().getFullYear()
-  const sub = `${projects.length} things I built in ${year}`
+  const year = Math.max(...works.map((p) => p.year || 0)) || new Date().getFullYear()
+  const sub = `${works.length} things I built in ${year}`
   const TITLE_W = 5.6
   const titleCanvas = document.createElement('canvas')
   titleCanvas.width = 2048
@@ -270,7 +272,7 @@ export function createFoyer({ door, projects, wings, posterTextures, lowPower, r
   const shadowMat = basic(0x000000, { map: shadowTexture(), transparent: true, depthWrite: false, opacity: 0.85 })
   const signs = []
   for (const { x, wing } of sides) {
-    const count = projects.filter((p) => p.wing === wing.id).length
+    const count = works.filter((p) => p.wing === wing.id).length
     const tint = new THREE.Color(wing.tint)
     const paint = (base, k, mul = 1) => new THREE.Color(base).lerp(tint, k).multiplyScalar(mul)
 
@@ -292,8 +294,8 @@ export function createFoyer({ door, projects, wings, posterTextures, lowPower, r
     const nicheWash = add(new THREE.Mesh(new THREE.PlaneGeometry(SIDE_W * 1.1, SIDE_H * 1.1), additive(wash, 0xffdcaa, 0.22)), x, SIDE_H * 0.62, backZ + 0.004)
 
     // the wing's first work, hung in the niche: a glimpse of what's through the door
-    const pi = projects.findIndex((p) => p.wing === wing.id)
-    if (pi >= 0) {
+    const first = works.find((p) => p.wing === wing.id)
+    if (first) {
       const w = 1.0
       const imgW = w / (1 + 2 * (MAT + GOLD))
       const imgH = imgW / POSTER_ASPECT
@@ -306,7 +308,7 @@ export function createFoyer({ door, projects, wings, posterTextures, lowPower, r
       add(new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.04), brass), 0, 0, 0, art)
       const lit = (px, py) => 0.82 + 0.18 * Math.min(1, Math.max(0, py / matH + 0.5))
       add(new THREE.Mesh(shade(new THREE.PlaneGeometry(matW, matH, 1, 6), lit), basic(0xf1ebe0, { vertexColors: true })), 0, 0, 0.021, art)
-      add(new THREE.Mesh(new THREE.PlaneGeometry(imgW, imgH), basic(0xffffff, { map: posterTextures[pi], toneMapped: false })), 0, 0, 0.022, art)
+      add(new THREE.Mesh(new THREE.PlaneGeometry(imgW, imgH), basic(0xffffff, { map: posterOf(first), toneMapped: false })), 0, 0, 0.022, art)
     }
 
     // architrave: stone posts and lintel, a cap, a brass edge and a pale reveal

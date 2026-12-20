@@ -1,6 +1,6 @@
 // Vercel Function: GET /api/status
 // Pings every live project from the server and reports {ok, code, ms} per slug.
-import { projects } from '../src/projects.js'
+import { allWorks as projects } from '../src/projects.js'
 
 const TIMEOUT_MS = 6000
 
