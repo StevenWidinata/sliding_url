@@ -95,6 +95,10 @@ async function boot() {
     onPrev: () => gallery.prev(),
     onNext: () => gallery.next(),
     onOpen: () => open(gallery.current),
+    onGo: (pi) => {
+      hud.hideHint()
+      gallery.goToProject(pi)
+    },
   })
   gallery.on('center', (pi) => hud.setProject(pi))
   gallery.on('open', open)
@@ -176,7 +180,7 @@ async function boot() {
 
   if (hasWebGL) createLiving({ gallery, detail, projects, reducedMotion })
 
-  // live status: nameplates on the wall, caption, index, search and detail view
+  // live status: nameplates on the wall, the wall label, index, search and detail view
   const nameplates = hasWebGL ? createNameplates({ gallery, projects }) : null
   nameplates?.setTheme(theme.current)
   let sites // undefined while checking

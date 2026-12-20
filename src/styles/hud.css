@@ -1,3 +1,21 @@
+/* The hall's overlay: brand, pills, and a dock at the bottom holding the wall label for the work
+   in front of you, the stops along the hall, and the arrows either side. Paper surfaces with a
+   brass number plate, the same materials as the frames and plaques on the walls. */
+:root {
+  --card: #fbfaf6;
+  --card-line: rgba(20, 20, 20, 0.1);
+  --card-shadow: 0 14px 32px -18px rgba(40, 30, 15, 0.45);
+  --plate: #b8914f;
+  --plate-ink: #241a0c;
+}
+
+:root[data-theme='dark'] {
+  --card: #1c1b1f;
+  --card-line: rgba(241, 239, 233, 0.12);
+  --card-shadow: 0 16px 36px -18px rgba(0, 0, 0, 0.8);
+  --plate: #c9a465;
+}
+
 #hud {
   position: fixed;
   inset: 0;
@@ -18,23 +36,37 @@
   pointer-events: auto;
 }
 
-/* brand, top-left like the reel's tiny logo */
+#hud :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* ---------- brand, top-left, on its own plate so it reads over any wall ---------- */
 .brand {
   position: absolute;
-  top: max(20px, env(safe-area-inset-top));
-  left: 24px;
+  top: max(16px, env(safe-area-inset-top));
+  left: 20px;
   display: flex;
   align-items: center;
   gap: 10px;
+  height: 44px;
+  padding: 0 14px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--pill-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   color: var(--ink);
   text-decoration: none;
 }
 
 .brand__mark {
-  width: 22px;
-  height: 16px;
-  border: 2.5px solid currentColor;
+  width: 20px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-radius: 2px;
   position: relative;
+  margin-bottom: 4px;
 }
 
 .brand__mark::after {
@@ -42,31 +74,30 @@
   position: absolute;
   left: 3px;
   right: 3px;
-  bottom: -7px;
-  height: 2.5px;
+  bottom: -6px;
+  height: 2px;
   background: currentColor;
 }
 
 .brand__text {
   display: flex;
   flex-direction: column;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.25;
 }
 
 .brand__text em {
   font-style: normal;
-  font-weight: 500;
+  font-weight: 400;
+  font-size: 12px;
   color: var(--muted);
 }
 
-/* pills, top-right like the reel's "GALLERY" chip */
+/* ---------- pills, top-right ---------- */
 .pills {
   position: absolute;
-  top: max(18px, env(safe-area-inset-top));
+  top: max(16px, env(safe-area-inset-top));
   right: 20px;
   display: flex;
   gap: 8px;
@@ -80,23 +111,24 @@
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-radius: 999px;
-  height: 32px;
-  min-width: 32px;
-  padding: 0 12px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  gap: 7px;
+  font: 500 13px/1 var(--display);
   cursor: pointer;
-  transition: transform 0.2s var(--ease), background 0.3s;
+  transition: transform 0.2s var(--ease), background-color 0.2s var(--ease);
 }
 
 .pill:hover {
   transform: translateY(-1px);
+}
+
+.pill:active {
+  transform: translateY(1px) scale(0.97);
 }
 
 .pill svg {
@@ -109,7 +141,7 @@
   color: var(--button-ink);
 }
 
-/* sound pill: little equaliser that dances while music plays */
+/* sound pill: a little equaliser that moves while music plays */
 .eq {
   display: inline-flex;
   align-items: flex-end;
@@ -145,128 +177,253 @@
   opacity: 0.6;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .eq i {
-    animation: none;
-    transform: scaleY(0.6);
-  }
-}
-
-@media (max-width: 640px) {
-  .pill__text {
-    display: none;
-  }
-}
-
-/* caption under the centred work */
-.caption {
+/* ---------- the dock: arrow, wall label, arrow ---------- */
+.dock {
   position: absolute;
   left: 50%;
-  bottom: max(9vh, 64px);
-  transform: translateX(-50%);
-  text-align: center;
-  width: min(92vw, 640px);
-  transition: opacity 0.18s ease, transform 0.35s var(--ease);
-}
-
-.caption.is-swapping {
-  opacity: 0;
-  transform: translateX(-50%) translateY(6px);
-}
-
-.caption__meta {
-  margin: 0 0 8px;
+  bottom: max(36px, calc(env(safe-area-inset-bottom) + 20px));
+  translate: -50% 0;
   display: flex;
-  justify-content: center;
-  gap: 14px;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.label {
+  width: min(540px, calc(100vw - 200px));
+  perspective: 900px;
+}
+
+.label__card {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 14px 14px 14px;
+  background: var(--card);
+  border: 1px solid var(--card-line);
+  border-radius: 14px;
+  box-shadow: var(--card-shadow);
+  color: var(--ink);
+  transform-origin: 50% 50%;
+  backface-visibility: hidden;
+}
+
+/* walking to another work turns the card over, like a flap on a departures board */
+.label__card.is-flipping-out {
+  animation: label-out 0.17s cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+
+.label__card.is-flipping-in {
+  animation: label-in 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+@keyframes label-out {
+  to {
+    transform: rotateX(calc(var(--dir, 1) * 88deg));
+    opacity: 0.4;
+  }
+}
+
+@keyframes label-in {
+  from {
+    transform: rotateX(calc(var(--dir, 1) * -88deg));
+    opacity: 0.4;
+  }
+}
+
+.label__no {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 0;
+  border-radius: 8px;
+  background: var(--plate);
+  color: var(--plate-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+  font: 600 20px/1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.label__text {
+  min-width: 0;
+}
+
+.label__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.label__meta {
+  margin: 2px 0 0;
   font-family: var(--serif);
   font-style: italic;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.caption__title {
-  margin: 0;
-  font-size: clamp(20px, 2.6vw, 30px);
-  font-weight: 800;
-  font-stretch: 112%;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  line-height: 1.05;
-}
-
-.caption__status {
-  margin: 8px 0 0;
+.label__status {
+  margin: 6px 0 0;
   display: flex;
-  justify-content: center;
   align-items: center;
   gap: 7px;
-  min-height: 14px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  min-height: 16px;
+  font-size: 12px;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
-.caption__enter {
-  margin-top: 6px;
+.label__open {
   appearance: none;
-  background: none;
   border: 0;
-  padding: 6px 4px;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--muted);
-  cursor: pointer;
-  border-bottom: 1px solid var(--line);
-  transition: color 0.2s, border-color 0.2s;
-}
-
-.caption__enter:hover {
-  color: var(--ink);
-  border-color: var(--ink);
-}
-
-.arrow {
-  position: absolute;
-  bottom: max(9vh, 64px);
-  width: 44px;
   height: 44px;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-  background: var(--pill-bg);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  font-size: 16px;
+  padding: 0 18px;
+  border-radius: 10px;
+  background: var(--button);
+  color: var(--button-ink);
+  font: 500 14px/1 var(--display);
   cursor: pointer;
-  transition: transform 0.2s var(--ease);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s var(--ease), box-shadow 0.15s var(--ease);
 }
 
-.arrow:hover {
-  transform: scale(1.06);
+.label__open:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
 }
 
-.arrow--prev {
-  left: max(24px, 6vw);
+.label__open:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0.25);
 }
 
-.arrow--next {
-  right: max(24px, 6vw);
+/* stops along the hall: one per work, the current one long and dark */
+.stops {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.stop {
+  position: relative;
+  appearance: none;
+  border: 0;
+  background: none;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  cursor: pointer;
+}
+
+.stop::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 4px;
+  translate: -50% -50%;
+  border-radius: 2px;
+  background: var(--pill-bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: width 0.25s var(--ease), background-color 0.2s var(--ease);
+}
+
+.stop:hover::before {
+  background: var(--muted);
+}
+
+.stop[aria-current]::before {
+  width: 22px;
+  background: var(--ink);
+  box-shadow: none;
+}
+
+.stop__tip,
+.arrow__tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  translate: -50% 4px;
+  z-index: 1;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--card);
+  border: 1px solid var(--card-line);
+  box-shadow: var(--card-shadow);
+  color: var(--ink);
+  font: 500 13px/1.2 var(--display);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s var(--ease), translate 0.15s var(--ease);
+}
+
+.stop:hover .stop__tip,
+.stop:focus-visible .stop__tip,
+.arrow:hover .arrow__tip,
+.arrow:focus-visible .arrow__tip {
+  opacity: 1;
+  translate: -50% 0;
+}
+
+/* arrows: round plates that name the work they lead to */
+.arrow {
+  position: relative;
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-top: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--card-line);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--card-shadow);
+  cursor: pointer;
+  transition: transform 0.15s var(--ease);
+}
+
+.arrow > svg {
+  width: 22px;
+  height: 22px;
+  transition: translate 0.2s var(--ease);
+}
+
+.arrow--prev > svg {
+  rotate: 180deg;
+}
+
+.arrow--next:hover > svg {
+  translate: 2px 0;
+}
+
+.arrow--prev:hover > svg {
+  translate: -2px 0;
+}
+
+.arrow:active {
+  transform: scale(0.94);
 }
 
 .hint {
   position: absolute;
   left: 50%;
-  bottom: 22px;
-  transform: translateX(-50%);
+  bottom: 10px;
+  translate: -50% 0;
   margin: 0;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
   transition: opacity 0.8s;
@@ -277,37 +434,120 @@
   opacity: 0;
 }
 
+/* ---------- phones ---------- */
 @media (max-width: 640px) {
+  .pill__text {
+    display: none;
+  }
+
   .brand__text em {
     display: none;
   }
+
+  .brand {
+    height: 36px;
+    padding: 0 10px;
+  }
+
   .pills {
-    right: 14px;
+    right: 12px;
     gap: 6px;
   }
+
   .pill {
-    padding: 0 9px;
+    padding: 0 10px;
   }
-  .caption {
-    bottom: max(13vh, 96px);
+
+  .dock {
+    left: 12px;
+    right: 12px;
+    bottom: max(24px, calc(env(safe-area-inset-bottom) + 12px));
+    translate: none;
+    gap: 8px;
   }
-  .arrow {
-    bottom: 22px;
+
+  .label {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  .label__card {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .label__no {
     width: 40px;
     height: 40px;
+    font-size: 16px;
   }
+
+  .label__title {
+    font-size: 18px;
+  }
+
+  .label__meta {
+    font-size: 14px;
+  }
+
+  .label__open {
+    grid-column: 1 / -1;
+    height: 40px;
+  }
+
+  .stop {
+    width: 20px;
+  }
+
+  .stop::before {
+    width: 10px;
+  }
+
+  .stop[aria-current]::before {
+    width: 16px;
+  }
+
+  .arrow {
+    width: 44px;
+    height: 44px;
+    margin-top: 0;
+    align-self: center;
+  }
+
+  .arrow__tip,
+  .stop__tip {
+    display: none;
+  }
+
   .hint {
-    bottom: 34px;
-    font-size: 9px;
-    letter-spacing: 0.14em;
+    bottom: 4px;
+    font-size: 11px;
   }
 }
 
-@media (max-width: 460px) {
-  .brand {
-    left: 16px;
-  }
+@media (max-width: 400px) {
   .brand__text {
     display: none;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eq i {
+    animation: none;
+    transform: scaleY(0.6);
+  }
+
+  .label__card.is-flipping-out,
+  .label__card.is-flipping-in {
+    animation: none;
+  }
+}
+
+/* a stop's name shows under it, so it never covers the label above */
+.stop__tip {
+  bottom: auto;
+  top: calc(100% + 2px);
+  translate: -50% -4px;
 }

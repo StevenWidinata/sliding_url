@@ -1,12 +1,17 @@
-// Project detail view: the poster flies out of the wall to the centre (reel frame aa3),
-// then slides left as the info column appears (reel frames aa2/aa1).
+// Project detail view, a viewing room: the poster flies out of the wall to the centre, holds,
+// then lands in a gilt frame under a picture light while its label appears beside it. The frame
+// leans toward the pointer, and stepping to the next work swings it out like a door and the next
+// one in.
 import { posterSrc } from './posters.js'
 import { GITHUB_ICON, repoInfo } from './github.js'
 import { wingOf } from './projects.js'
 
 const pad = (n) => String(n).padStart(2, '0')
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 const hostOf = (url) => url.replace(/^https?:\/\//, '').replace(/\/$/, '')
+const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+const OUT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8m-7 0h7v7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 
 export function createDetail({ projects, gallery, hud, reducedMotion }) {
   const N = projects.length
@@ -18,16 +23,19 @@ export function createDetail({ projects, gallery, hud, reducedMotion }) {
   root.setAttribute('aria-labelledby', 'detail-title')
   root.innerHTML = `
     <header class="detail__bar">
-      <button class="detail__back" type="button"><span aria-hidden="true">←</span> Back to gallery</button>
+      <button class="detail__back" type="button"></button>
       <div class="detail__nav">
         <span class="detail__count"></span>
-        <button class="detail__step" data-step="-1" type="button" aria-label="Previous project">←</button>
-        <button class="detail__step" data-step="1" type="button" aria-label="Next project">→</button>
+        <button class="detail__step detail__step--prev" data-step="-1" type="button">${ARROW}<span class="detail__tip"></span></button>
+        <button class="detail__step" data-step="1" type="button">${ARROW}<span class="detail__tip"></span></button>
       </div>
     </header>
     <div class="detail__grid">
       <figure class="detail__figure">
-        <div class="detail__slot"></div>
+        <div class="detail__lamp" aria-hidden="true"></div>
+        <div class="detail__frame">
+          <div class="detail__slot"></div>
+        </div>
         <figcaption class="detail__figcap"></figcaption>
       </figure>
       <div class="detail__info">
@@ -37,7 +45,7 @@ export function createDetail({ projects, gallery, hud, reducedMotion }) {
         <p class="detail__desc"></p>
         <p class="detail__status" hidden></p>
         <dl class="detail__rows">
-          <div class="detail__row"><dt>Built with</dt><dd class="detail__tech"></dd></div>
+          <div class="detail__row"><dt>Medium</dt><dd class="detail__tech"></dd></div>
           <div class="detail__row"><dt>Address</dt><dd class="detail__host"></dd></div>
           <div class="detail__row detail__row--source"><dt>Source</dt><dd class="detail__source"></dd></div>
         </dl>
@@ -59,6 +67,8 @@ export function createDetail({ projects, gallery, hud, reducedMotion }) {
 
   const $ = (s) => root.querySelector(s)
   const slot = $('.detail__slot')
+  const frame = $('.detail__frame')
+  const fine = matchMedia('(pointer: fine)').matches && !reducedMotion
   const info = $('.detail__info')
   const media = document.createElement('div')
   media.className = 'detail__media'
@@ -79,26 +89,32 @@ export function createDetail({ projects, gallery, hud, reducedMotion }) {
     current = pi
     img.src = posterSrc(p)
     img.alt = `Screenshot of ${p.title}`
-    $('.detail__count').textContent = `No. ${pad(pi + 1)} / ${pad(N)}`
+    $('.detail__count').textContent = `No. ${pad(pi + 1)} of ${pad(N)}`
+    const [a, b] = [projects[(pi - 1 + N) % N], projects[(pi + 1) % N]]
+    const [prevBtn, nextBtn] = root.querySelectorAll('.detail__step')
+    prevBtn.setAttribute('aria-label', `Previous work: ${a.title}`)
+    nextBtn.setAttribute('aria-label', `Next work: ${b.title}`)
+    prevBtn.querySelector('.detail__tip').textContent = a.title
+    nextBtn.querySelector('.detail__tip').textContent = b.title
     $('.detail__kicker').textContent = p.kicker
     $('.detail__title').textContent = p.title
     $('.detail__title').style.setProperty('--longest', Math.max(...p.title.split(/\s+/).map((w) => w.length)))
-    $('.detail__year').textContent = `${wingOf(p).name} wing · ${p.year}${p.url ? '' : ' · in progress'}`
+    $('.detail__year').textContent = `${p.year}, in the ${wingOf(p).name}${p.url ? '' : ', still in progress'}`
     $('.detail__desc').textContent = p.description
-    $('.detail__tech').innerHTML = p.tech.map((t) => `<span class="chip">${t}</span>`).join('')
+    $('.detail__tech').textContent = p.tech.join(', ')
     $('.detail__host').textContent = p.url ? hostOf(p.url) : 'Not deployed yet'
-    $('.detail__figcap').textContent = p.url ? `Live at ${hostOf(p.url)}` : 'Preview poster · the live site is on its way'
+    $('.detail__figcap').textContent = p.url ? `A recording of ${hostOf(p.url)}` : 'A preview poster: the live site is on its way'
     const visit = $('.detail__visit')
     if (p.url) {
       visit.href = p.url
       visit.removeAttribute('aria-disabled')
       visit.removeAttribute('tabindex')
-      visit.innerHTML = `Visit site <span aria-hidden="true">↗</span>`
+      visit.innerHTML = `Visit the site ${OUT}`
     } else {
       visit.removeAttribute('href')
       visit.setAttribute('aria-disabled', 'true')
       visit.setAttribute('tabindex', '-1')
-      visit.textContent = 'Not live yet · coming soon'
+      visit.textContent = 'Not live yet'
     }
     const repo = repoInfo(p)
     const code = $('.detail__code')
@@ -108,7 +124,7 @@ export function createDetail({ projects, gallery, hud, reducedMotion }) {
       code.href = repo.url
       code.setAttribute('aria-label', `View the code of ${p.title} on GitHub`)
       $('.detail__source').innerHTML = `<a href="${repo.url}" target="_blank" rel="noopener">github.com/${repo.path}</a>${
-        repo.team ? `<span class="chip chip--team">Team repo</span>` : ''
+        repo.team ? `<span class="detail__team">team repo</span>` : ''
       }`
     }
     root.classList.toggle('is-soon', !p.url)
@@ -160,7 +176,7 @@ export function createDetail({ projects, gallery, hud, reducedMotion }) {
     busy = true
     isOpen = true
     returnRect = opts.returnRect || null
-    $('.detail__back').innerHTML = `<span aria-hidden="true">←</span> Back to ${returnRect ? 'index' : 'gallery'}`
+    $('.detail__back').innerHTML = `${ARROW}<span>Back to the ${returnRect ? 'index' : 'hall'}</span>`
     fill(pi)
     hooks.open.forEach((fn) => fn(pi))
     gallery.setInteractive(false)
@@ -202,6 +218,7 @@ export function createDetail({ projects, gallery, hud, reducedMotion }) {
     if (!isOpen || busy) return
     busy = true
     hooks.close.forEach((fn) => fn(current))
+    lean(0, 0, true)
     const fin = rectOf(slot)
     flyer.appendChild(media)
     flyer.classList.add('is-active')
@@ -228,15 +245,38 @@ export function createDetail({ projects, gallery, hud, reducedMotion }) {
     if (!fromHistory && history.state && history.state.detail !== undefined) history.back()
   }
 
+  // the frame leans a little toward the pointer, as if you'd tipped your head
+  function lean(x, y, now = false) {
+    frame.classList.toggle('is-still', now)
+    frame.style.setProperty('--ry', `${(x * 7).toFixed(2)}deg`)
+    frame.style.setProperty('--rx', `${(-y * 5).toFixed(2)}deg`)
+    if (now) frame.getBoundingClientRect()
+  }
+  if (fine) {
+    root.addEventListener('pointermove', (e) => {
+      if (!isOpen || busy) return
+      const r = frame.getBoundingClientRect()
+      lean(clamp((e.clientX - (r.left + r.width / 2)) / innerWidth, -0.5, 0.5) * 2, clamp((e.clientY - (r.top + r.height / 2)) / innerHeight, -0.5, 0.5) * 2)
+    })
+    root.addEventListener('pointerleave', () => isOpen && !busy && lean(0, 0))
+  }
+
+  let stepping = false
   async function step(delta) {
-    if (!isOpen || busy) return
+    if (!isOpen || busy || stepping) return
+    stepping = true
     const next = (current + delta + N) % N
     root.classList.add('is-stepping')
-    await wait(reducedMotion ? 0 : 220)
+    // the frame swings away on its hinge, and the next one swings in from the other side
+    const swing = (from, to, dur, easing) =>
+      reducedMotion ? wait(0) : frame.animate([{ transform: from, opacity: from === 'none' ? 1 : 0 }, { transform: to, opacity: to === 'none' ? 1 : 0 }], { duration: dur, easing }).finished
+    await swing('none', `translateX(${-delta * 6}%) rotateY(${-delta * 70}deg)`, 240, 'cubic-bezier(0.5, 0, 0.75, 0)')
     fill(next)
     gallery.goToProject(next)
     history.replaceState({ detail: next }, '', `#${projects[next].slug}`)
     root.classList.remove('is-stepping')
+    await swing(`translateX(${delta * 6}%) rotateY(${delta * 70}deg)`, 'none', 460, 'cubic-bezier(0.2, 0.9, 0.3, 1.05)')
+    stepping = false
   }
 
   $('.detail__back').addEventListener('click', () => close())
