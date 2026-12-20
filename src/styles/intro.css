@@ -173,3 +173,35 @@
     transition: opacity 0.3s;
   }
 }
+
+/* the label that follows the pointer over the foyer's centerpiece */
+.foyer-tip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  display: grid;
+  gap: 2px;
+  max-width: 260px;
+  padding: 8px 12px 9px;
+  background: rgba(20, 17, 15, 0.92);
+  color: #f3ede2;
+  border: 1px solid rgba(217, 182, 128, 0.35);
+  border-radius: 6px;
+  pointer-events: none;
+  font-family: var(--display);
+}
+
+.foyer-tip[hidden] {
+  display: none;
+}
+
+.foyer-tip strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.foyer-tip span {
+  font-size: 13px;
+  color: rgba(243, 237, 226, 0.7);
+}

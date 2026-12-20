@@ -82,7 +82,11 @@ async function boot() {
   gallery.setTheme(theme.current)
   foyerTarget = gallery
   if (introReady) gallery.setFoyerPickable(true)
-  gallery.on('foyerPick', (wing) => intro.enter(wing))
+  // a door goes into its wing; a work on the centerpiece goes into its wing and straight to it
+  gallery.on('foyerPick', (wing, slug) => {
+    if (slug) history.replaceState(null, '', wing === 'arena' ? `#arena/${slug}` : `#${slug}`)
+    intro.enter(wing)
+  })
 
   let detail = null
   const open = (pi) => detail && detail.open(pi)

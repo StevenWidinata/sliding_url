@@ -1,8 +1,7 @@
-// The two features either side of the foyer's main door.
-// Right: the Arena's door, a computer station in a slate alcove behind a steel frame, under a lit
-// sign in the wing's colour. Its monitor shows the Arena's desktop; walking in sits you down at it.
-// Left: a directory board naming both wings, each line a way in.
-// Both are drawn in the door's local space (x along the wall, y up, z out toward the visitor).
+// The Arena's door, to the right of the foyer's main door: a computer station in a slate alcove
+// behind a steel frame, under a lit sign in the wing's colour. Its monitor shows the Arena's
+// desktop; walking in sits you down at it.
+// Drawn in the door's local space (x along the wall, y up, z out toward the visitor).
 import * as THREE from 'three'
 import { canvasTexture, shade } from './materials.js'
 import { posterSrc } from './posters.js'
@@ -222,63 +221,5 @@ export function arenaStation({ add, thin, basic, additive, wash, x, wing, works,
     /** Sitting at the screen: its centre and size, so the camera can fill the view with it. */
     screen: { x, y: screenY, z: screenZ, w: SW, h: SH },
     veil: SCREEN_OFF,
-  }
-}
-
-// ---------- the directory board ----------
-function drawDirectory(ctx, w, h, rows) {
-  ctx.fillStyle = '#231c17'
-  ctx.fillRect(0, 0, w, h)
-  const g = ctx.createLinearGradient(0, 0, 0, h)
-  g.addColorStop(0, 'rgba(255,230,190,0.07)')
-  g.addColorStop(1, 'rgba(0,0,0,0.15)')
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, w, h)
-  const pad = w * 0.11
-  const rowH = h / rows.length
-  ctx.textAlign = 'left'
-  ctx.textBaseline = 'alphabetic'
-  rows.forEach((r, i) => {
-    const y = i * rowH
-    if (i) {
-      ctx.fillStyle = 'rgba(216, 178, 106, 0.4)'
-      ctx.fillRect(pad, y, w - pad * 2, 3)
-    }
-    ctx.fillStyle = '#e9d6ae'
-    ctx.font = '500 120px Archivo, sans-serif'
-    ctx.fillText(r.name, pad, y + rowH * 0.52)
-    ctx.fillStyle = 'rgba(239, 230, 214, 0.72)'
-    ctx.font = 'italic 400 54px Newsreader, Georgia, serif'
-    ctx.fillText(r.line1, pad, y + rowH * 0.72)
-    ctx.fillText(r.line2, pad, y + rowH * 0.86)
-  })
-}
-
-/** A dark wooden board in a brass edge naming each wing and the way to it; each row is clickable. */
-export function directoryBoard({ add, thin, basic, additive, wash, brass, x, wallZ, rows }) {
-  const BW = 2.0
-  const BH = 2.3
-  const y = 2.45
-  const c = document.createElement('canvas')
-  c.width = 1024
-  c.height = Math.round((1024 * BH) / BW)
-  const tex = new THREE.CanvasTexture(c)
-  tex.colorSpace = THREE.SRGBColorSpace
-  tex.anisotropy = 4
-  const paint = () => {
-    drawDirectory(c.getContext('2d'), c.width, c.height, rows)
-    tex.needsUpdate = true
-  }
-  paint()
-  Promise.all([document.fonts.load('500 80px Archivo'), document.fonts.load('italic 400 40px Newsreader')]).then(paint, () => {})
-  add(new THREE.Mesh(new THREE.BoxGeometry(BW + 0.08, BH + 0.08, 0.05), brass), x, y, wallZ + 0.025)
-  add(new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), basic(0xffffff, { map: tex })), x, y, wallZ + 0.052)
-  thin(BW + 0.4, 0.04, x, y + BH / 2 + 0.3, wallZ + 0.06, brass) // the picture light's bar
-  const glow = add(new THREE.Mesh(new THREE.PlaneGeometry(3.6, 4.6), additive(wash, 0xffd9a0, 0.2)), x, y + 0.2, wallZ + 0.002)
-  const rowH = BH / rows.length
-  return {
-    lights: [[glow.material, 0.2, 0.34]],
-    /** One hit area per row, top to bottom: { x, y, w, h } */
-    rows: rows.map((r, i) => ({ wing: r.wing, x, y: y + BH / 2 - rowH * (i + 0.5), w: BW, h: rowH })),
   }
 }

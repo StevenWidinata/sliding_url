@@ -1,21 +1,25 @@
 // The entrance foyer outside the hall: a dark stone room with a doorway per wing. The main door
 // (the first wing) opens straight into the hall under the show's title; the door on the right opens
-// onto the Arena's computer station (see foyerWings.js), and a directory board on the left names both.
+// onto the Arena's computer station (see foyerWings.js); on the left a marble figure holds up a TV
+// over a turning carousel of every work (see foyerCenterpiece.js).
 // A rope line, chandeliers and a marble floor.
 // Everything is drawn in the door's local space: x along the wall, y up, z out toward the visitor.
 import * as THREE from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { canvasTexture, spillTexture, marbleTexture, shade, matcap } from './materials.js'
 import { chandelier, column, urn, runner, coffers } from './foyerDecor.js'
-import { arenaStation, directoryBoard } from './foyerWings.js'
+import { arenaStation } from './foyerWings.js'
+import { centerpiece } from './foyerCenterpiece.js'
 
 const HALF_W = 10
 const DEPTH = 14
 const HEIGHT = 7.5
 const WALL_Z = 0.75 // the facade, just outside the hall's outer wall
 
-// the Arena's door to the right of the main door (a shallow alcove), the directory board as far to the left
-const SIDE_X = 5.7 // centre of the side door (and of the board), from the main door
+// the Arena's door to the right of the main door (a shallow alcove), the centerpiece as far to the left
+const SIDE_X = 5.7 // centre of the side door, from the main door
+const PIECE_X = -4.5 // the centerpiece, standing out from the wall
+const PIECE_Z = 2.1
 const SIDE_W = 1.8
 const SIDE_H = 3.1
 const NICHE = 0.72 // how deep the alcove goes: any deeper and it would show through the hall's wall
@@ -64,14 +68,12 @@ function drawFrieze(ctx, w, h, text) {
   ctx.fillText(text, w / 2, h / 2)
 }
 
-const worksLabel = (n) => `${n} ${n === 1 ? 'work' : 'works'}`
-
 /**
  * @param wings the two wings: the first gets the main door, the second the door on the right.
  * @param works every work, in every wing (the title counts them all)
  * @param posterOf a work's poster texture
  */
-export function createFoyer({ door, works, wings, posterOf, lowPower, reducedMotion, doorW, doorH }) {
+export function createFoyer({ door, works, wings, posterOf, lowPower, reducedMotion, playVideo, doorW, doorH }) {
   const foyer = new THREE.Group()
   door.add(foyer)
   const basic = (color, extra = {}) => new THREE.MeshBasicMaterial({ color, fog: false, ...extra })
@@ -244,13 +246,13 @@ export function createFoyer({ door, works, wings, posterOf, lowPower, reducedMot
   const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })
   const hitArea = (wing, w, h, x, y) => {
     const m = add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), hitMat), x, y, WALL_Z + 0.25)
-    m.userData.wing = wing.id
+    m.userData = { wing: wing.id }
     hitTargets.push(m)
   }
   doors.push({ wing: wings[0].id, hover: 0, lights: mainWashes.map((m) => [m, m.opacity, m.opacity + 0.25]) })
   hitArea(wings[0], doorW + 0.7, doorH + 0.4, 0, (doorH + 0.4) / 2)
 
-  // ---------- the Arena's door on the right, a directory of the wings on the left ----------
+  // ---------- the Arena's door on the right, the centerpiece on the left ----------
   const side = sides[0]
   if (side) {
     const station = arenaStation({
@@ -268,20 +270,19 @@ export function createFoyer({ door, works, wings, posterOf, lowPower, reducedMot
     hitArea(side.wing, station.hit.w, station.hit.h, side.x, station.hit.h / 2)
     add(chandelier({ brass, ceilingY: HEIGHT - 0.22, drop: 0.9, scale: 1.05 }), side.x, 0, WALL_Z + 1.9)
   }
-  const board = directoryBoard({
-    add, thin, basic, additive, wash, brass,
-    x: -SIDE_X,
+  const piece = centerpiece({
+    add, basic, additive, wash, brass,
+    x: PIECE_X,
+    z: PIECE_Z,
     wallZ: WALL_Z,
-    rows: wings.map((wing, i) => {
-      const n = works.filter((p) => p.wing === wing.id).length
-      return i === 0
-        ? { wing: wing.id, name: wing.name, line1: `${worksLabel(n)} in the hall,`, line2: 'through the main door' }
-        : { wing: wing.id, name: wing.name, line1: `${n} competition ${n === 1 ? 'project' : 'projects'},`, line2: 'through the door on the right' }
-    }),
+    works,
+    posterOf,
+    playVideo,
+    reducedMotion,
   })
-  doors.push({ wings: wings.map((w) => w.id), hover: 0, lights: board.lights })
-  for (const r of board.rows) hitArea(wings.find((w) => w.id === r.wing), r.w, r.h, r.x, r.y)
-  add(chandelier({ brass, ceilingY: HEIGHT - 0.22, drop: 0.9, scale: 1.05 }), -SIDE_X, 0, WALL_Z + 1.9)
+  hitTargets.push(...piece.hitTargets)
+  doors.push({ piece: true, hover: 0, lights: piece.lights })
+  add(chandelier({ brass, ceilingY: HEIGHT - 0.22, drop: 0.9, scale: 1.05 }), PIECE_X, 0, PIECE_Z)
   Promise.all([document.fonts.load('500 80px Archivo')]).then(() => paintFrieze(), () => {})
 
   // ---------- rope line leading to the door ----------
@@ -310,7 +311,7 @@ export function createFoyer({ door, works, wings, posterOf, lowPower, reducedMot
 
   let hovered = null
   return {
-    /** The doors, for picking: each carries userData.wing. */
+    /** What can be picked: the doors (userData.wing) and the centerpiece's works (userData.wing and .slug). */
     hitTargets,
     /** Where each side door stands, in the door's local space: its centre, its threshold, the alcove's back wall,
      *  and the screen to sit down at (with the colour the walk fades to). */
@@ -330,18 +331,24 @@ export function createFoyer({ door, works, wings, posterOf, lowPower, reducedMot
       floor.material.opacity = 1
       floor.material.needsUpdate = true
     },
-    /** Point at a wing's door (null for none): its light comes up. */
-    setHover(wing) {
-      hovered = wing
+    /** Point at a door or a work (a hit's userData, or null): its light comes up. */
+    setHover(hit) {
+      hovered = hit
+      piece.setHover(hit)
+    },
+    /** A label for the pointer, for what the hit stands for (null for the doors, which are signed). */
+    labelOf(hit) {
+      return hit?.slug ? piece.labelOf(hit) : null
     },
     /** Ease hover states while the visitor is in (or can see) the foyer. */
     update(dt, active) {
       if (reflector) reflector.visible = active
       floor.material.opacity = active && reflector ? 0.82 : 1
+      piece.update(dt, active)
       if (!active) return
       const k = reducedMotion ? 1 : 1 - Math.exp(-dt * 10)
       for (const d of doors) {
-        const on = d.wings ? d.wings.includes(hovered) : d.wing === hovered
+        const on = d.piece ? !!hovered?.slug : !hovered?.slug && d.wing === hovered?.wing
         d.hover += ((on ? 1 : 0) - d.hover) * k
         for (const [m, rest, lit] of d.lights) m.opacity = rest + (lit - rest) * d.hover
         d.onHover?.(d.hover)

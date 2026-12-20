@@ -375,7 +375,18 @@ export function createGallery({ container, projects, works = projects, manager, 
     if (!extraPosters.has(p)) extraPosters.set(p, createPosterTextures([p], manager, renderer)[0])
     return extraPosters.get(p)
   }
-  const foyer = createFoyer({ door, works, wings: WINGS, posterOf, lowPower, reducedMotion, doorW: DOOR_W, doorH: DOOR_H })
+  const saveData = !!(navigator.connection && navigator.connection.saveData)
+  const foyer = createFoyer({
+    door, works, wings: WINGS, posterOf, lowPower, reducedMotion,
+    playVideo: !lowPower && !reducedMotion && !saveData,
+    doorW: DOOR_W, doorH: DOOR_H,
+  })
+  // a label that follows the pointer over the foyer's works
+  const tipEl = document.createElement('div')
+  tipEl.className = 'foyer-tip'
+  tipEl.setAttribute('aria-hidden', 'true')
+  tipEl.hidden = true
+  document.body.appendChild(tipEl)
 
   // ---------- theme (cross-fades between palettes) ----------
   const COLOR_KEYS = ['bg', 'wall', 'floor', 'ceiling', 'sky', 'line', 'guide', 'base', 'brass', 'mat', 'bevel', 'panel', 'groove']
@@ -548,27 +559,35 @@ export function createGallery({ container, projects, works = projects, manager, 
     return hit && hit.distance < 30 ? hit.object.userData.slot : -1
   }
 
-  // in the foyer, before entering: each wing's door can be pointed at and picked
+  // in the foyer, before entering: each wing's door, and each work on the centerpiece, can be pointed at and picked
   let foyerPickable = false
-  let foyerHover = null
+  let foyerHover = null // the hit's userData: { wing } for a door, { wing, slug } for a work
   const inFoyer = () => foyerPickable && intro.u === 0 && !intro.playing && !sideEntry
   function pickFoyer(clientX, clientY) {
     const rect = canvas.getBoundingClientRect()
     ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1)
     raycaster.setFromCamera(ndc, camera)
     const hit = raycaster.intersectObjects(foyer.hitTargets, false)[0]
-    return hit ? hit.object.userData.wing : null
+    return hit ? hit.object.userData : null
   }
-  function setFoyerHover(wing) {
-    if (wing === foyerHover) return
-    foyerHover = wing
-    foyer.setHover(wing)
-    canvas.style.cursor = wing ? 'pointer' : ''
+  const hitKey = (h) => (h ? `${h.wing}/${h.slug || ''}` : '')
+  function setFoyerHover(hit, clientX, clientY) {
+    if (hitKey(hit) !== hitKey(foyerHover)) {
+      foyerHover = hit && { ...hit }
+      foyer.setHover(foyerHover)
+      canvas.style.cursor = hit ? 'pointer' : ''
+      const label = hit && foyer.labelOf(hit)
+      tipEl.hidden = !label
+      if (label) {
+        tipEl.replaceChildren(Object.assign(document.createElement('strong'), { textContent: label.title }), Object.assign(document.createElement('span'), { textContent: label.sub }))
+      }
+    }
+    if (!tipEl.hidden && clientX !== undefined) tipEl.style.translate = `${Math.round(clientX + 16)}px ${Math.round(clientY + 18)}px`
   }
   canvas.addEventListener('click', (e) => {
     if (!inFoyer()) return
-    const wing = pickFoyer(e.clientX, e.clientY)
-    if (wing) emit('foyerPick', wing)
+    const hit = pickFoyer(e.clientX, e.clientY)
+    if (hit) emit('foyerPick', hit.wing, hit.slug || null)
   })
 
   canvas.addEventListener(
@@ -616,7 +635,7 @@ export function createGallery({ container, projects, works = projects, manager, 
       }
       return
     }
-    if (inFoyer()) return setFoyerHover(pickFoyer(e.clientX, e.clientY))
+    if (inFoyer()) return setFoyerHover(pickFoyer(e.clientX, e.clientY), e.clientX, e.clientY)
     if (!interactive) return
     const s = pick(e.clientX, e.clientY)
     if (s !== hovered) {
