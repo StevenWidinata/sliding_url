@@ -102,6 +102,7 @@ async function boot() {
   const arena = createArena({
     competitions,
     reducedMotion,
+    sound: (kind) => audio.blip(kind),
     onClose: () => {
       if (!hasWebGL) return
       // back in the Studio: the first time, this is where the hall first shows

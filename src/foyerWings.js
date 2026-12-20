@@ -7,7 +7,7 @@ import * as THREE from 'three'
 import { canvasTexture, shade } from './materials.js'
 import { posterSrc } from './posters.js'
 
-const SLATE = '#3a434c' // the Arena desktop's wallpaper, where the walk ends
+const SCREEN_OFF = '#101316' // the walk ends on a dark screen, which the Arena then powers on
 const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`
 
 // ---------- the Arena desktop, painted for the monitor ----------
@@ -15,17 +15,23 @@ const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`
 function drawDesktop(ctx, w, h, competitions, images) {
   const s = w / 1440 // the page is laid out at 1440 wide
   const bar = 48 * s
-  const g = ctx.createLinearGradient(0, 0, 0, h - bar)
-  g.addColorStop(0, '#3a434c')
-  g.addColorStop(1, '#323a42')
-  ctx.fillStyle = g
+  // the two-colour dither of the wallpaper
+  const tile = document.createElement('canvas')
+  tile.width = tile.height = 4
+  const t = tile.getContext('2d')
+  t.fillStyle = '#3a434c'
+  t.fillRect(0, 0, 4, 4)
+  t.fillStyle = '#404a54'
+  t.fillRect(0, 0, 2, 2)
+  t.fillRect(2, 2, 2, 2)
+  ctx.fillStyle = ctx.createPattern(tile, 'repeat')
   ctx.fillRect(0, 0, w, h)
 
   ctx.textBaseline = 'alphabetic'
   ctx.textAlign = 'right'
-  ctx.fillStyle = '#444e58'
-  ctx.font = `800 ${Math.round(280 * s)}px Archivo, sans-serif`
-  ctx.fillText('Arena', w - 28 * s, h - bar - 64 * s)
+  ctx.fillStyle = '#46505b'
+  ctx.font = `700 ${Math.round(260 * s)}px 'Pixelify Sans', monospace`
+  ctx.fillText('Arena', w - 32 * s, h - bar - 64 * s)
 
   ctx.textAlign = 'center'
   competitions.forEach((c, i) => {
@@ -59,20 +65,29 @@ function drawDesktop(ctx, w, h, competitions, images) {
     fg.addColorStop(1, '#d2b984')
     ctx.fillStyle = fg
     ctx.fillRect(fx, top + 22 * s, fw, fh - 22 * s)
-    ctx.fillStyle = '#eef0f2'
-    ctx.font = `500 ${Math.round(13 * s)}px Archivo, sans-serif`
+    ctx.fillStyle = '#1a1e22'
+    ctx.font = `500 ${Math.round(14 * s)}px 'Pixelify Sans', monospace`
+    ctx.fillText(c.name, cx + s, top + fh + 22 * s)
+    ctx.fillStyle = '#f3f1ec'
     ctx.fillText(c.name, cx, top + fh + 21 * s)
   })
 
-  ctx.fillStyle = '#1f2429'
-  ctx.fillRect(0, h - bar, w, bar)
+  // the plastic taskbar
+  const bar2 = 44 * s
+  ctx.fillStyle = '#d6d1c6'
+  ctx.fillRect(0, h - bar2, w, bar2)
+  ctx.fillStyle = '#f6f3ec'
+  ctx.fillRect(0, h - bar2, w, 2 * s)
+  ctx.fillStyle = '#8f897d'
+  ctx.fillRect(4 * s, h - bar2 + 5 * s + 32 * s, 86 * s, 2 * s)
+  ctx.fillRect(4 * s + 84 * s, h - bar2 + 5 * s, 2 * s, 34 * s)
   ctx.textAlign = 'left'
-  ctx.fillStyle = '#e6e9ec'
-  ctx.font = `600 ${Math.round(13 * s)}px Archivo, sans-serif`
-  ctx.fillText('Arena', 44 * s, h - bar / 2 + 5 * s)
+  ctx.fillStyle = '#1e2227'
+  ctx.font = `700 ${Math.round(14 * s)}px 'Pixelify Sans', monospace`
+  ctx.fillText('Arena', 36 * s, h - bar2 / 2 + 5 * s)
   ctx.textAlign = 'right'
-  ctx.font = `500 ${Math.round(13 * s)}px Archivo, sans-serif`
-  ctx.fillText('Back to the Studio', w - 64 * s, h - bar / 2 + 5 * s)
+  ctx.font = `500 ${Math.round(14 * s)}px 'Pixelify Sans', monospace`
+  ctx.fillText('Back to the Studio', w - 56 * s, h - bar2 / 2 + 5 * s)
 }
 
 /** The wing's name on a lit sign, white on its colour. */
@@ -185,7 +200,7 @@ export function arenaStation({ add, thin, basic, additive, wash, x, wing, works,
   const signMat = basic(0xffffff, { map: signTex, toneMapped: false })
   add(new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W, SIGN_H), signMat), x, signY, wallZ + 0.081)
   const signGlow = add(new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W * 2.2, SIGN_H * 3.2), additive(wash, 0xc2513f, 0.14)), x, signY, wallZ + 0.003)
-  document.fonts.load('600 80px Archivo').then(() => {
+  Promise.all([document.fonts.load('600 80px Archivo'), document.fonts.load("700 40px 'Pixelify Sans'")]).then(() => {
     const ctx = signTex.image.getContext('2d')
     drawSign(ctx, signTex.image.width, signTex.image.height, wing, `${count(works.length, 'project')} built for competitions`)
     signTex.needsUpdate = true
@@ -206,7 +221,7 @@ export function arenaStation({ add, thin, basic, additive, wash, x, wing, works,
     hit: { w: W + F * 2 + 0.3, h: signY + SIGN_H / 2 + 0.1 },
     /** Sitting at the screen: its centre and size, so the camera can fill the view with it. */
     screen: { x, y: screenY, z: screenZ, w: SW, h: SH },
-    veil: SLATE,
+    veil: SCREEN_OFF,
   }
 }
 
