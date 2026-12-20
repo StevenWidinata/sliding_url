@@ -92,6 +92,15 @@ export function createArena({ competitions, reducedMotion, onClose = () => {} })
   // ---------- windows ----------
   const front = () => [...wins.values()].filter((w) => !w.min).sort((a, b) => b.el.style.zIndex - a.el.style.zIndex)[0]
 
+  /** The address follows the window in front, so a copied link opens the same file: /#arena/slug. */
+  function syncHash() {
+    if (!isOpen) return
+    const top = front()
+    const key = top?.el.dataset.key || ''
+    const hash = key.startsWith('file-') ? `#arena/${key.slice(5)}` : '#arena'
+    if (location.hash !== hash) history.replaceState(null, '', hash)
+  }
+
   function syncTasks() {
     const top = front()
     for (const w of wins.values()) {
@@ -100,6 +109,7 @@ export function createArena({ competitions, reducedMotion, onClose = () => {} })
       w.task.querySelector('button').setAttribute('aria-pressed', String(on))
       w.task.classList.toggle('is-min', w.min)
     }
+    syncHash()
   }
 
   function raise(w) {
@@ -298,6 +308,7 @@ export function createArena({ competitions, reducedMotion, onClose = () => {} })
       root.getBoundingClientRect()
       root.classList.add('is-open')
       for (const w of wins.values()) if (!w.min) video(w, true)
+      syncHash()
     }
     const fi = slug ? folderOf(slug) : -1
     if (fi >= 0) {
@@ -322,6 +333,7 @@ export function createArena({ competitions, reducedMotion, onClose = () => {} })
       wins.delete(key)
     }
     opened = 0
+    if (location.hash.startsWith('#arena')) history.replaceState(null, '', location.pathname)
     setTimeout(() => !isOpen && (root.hidden = true), reducedMotion ? 0 : 450)
     if (lastFocus && document.body.contains(lastFocus)) lastFocus.focus?.({ preventScroll: true })
     onClose()
@@ -392,38 +404,47 @@ export function createArena({ competitions, reducedMotion, onClose = () => {} })
     if (w && w !== front() && !w.min) raise(w)
   })
 
-  root.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      e.preventDefault()
-      e.stopPropagation()
-      // the window in front closes first; with none left, leave the Arena
-      const w = front()
-      if (w) closeWindow(w.el.dataset.key)
-      else close()
-      return
-    }
-    // arrow keys move between the folders on the desk
-    const at = icons.indexOf(document.activeElement)
-    if (at >= 0 && ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
-      e.preventDefault()
-      const to = e.key === 'Home' ? 0 : e.key === 'End' ? icons.length - 1 : clamp(at + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1), 0, icons.length - 1)
-      icons.forEach((b, i) => (b.tabIndex = i === to ? 0 : -1))
-      icons[to].focus()
-      return
-    }
-    if (e.key !== 'Tab') return
-    // keep the focus inside the desktop while it's up
-    const items = [...root.querySelectorAll('button, a[href]')].filter((el) => el.offsetParent !== null && el.tabIndex >= 0 && !el.closest('.is-min'))
-    const first = items[0]
-    const last = items[items.length - 1]
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault()
-      last.focus()
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault()
-      first.focus()
-    }
-  })
+  // on the window, so keys work even before the focus has moved onto the desk
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (!isOpen || document.querySelector('.palette.is-open')) return
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        // the window in front closes first; with none left, leave the Arena
+        const w = front()
+        if (w) closeWindow(w.el.dataset.key)
+        else close()
+        return
+      }
+      // arrow keys move between the folders on the desk
+      const at = icons.indexOf(document.activeElement)
+      if (at >= 0 && ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+        e.preventDefault()
+        const to = e.key === 'Home' ? 0 : e.key === 'End' ? icons.length - 1 : clamp(at + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1), 0, icons.length - 1)
+        icons.forEach((b, i) => (b.tabIndex = i === to ? 0 : -1))
+        icons[to].focus()
+        return
+      }
+      if (e.key !== 'Tab') return
+      // keep the focus inside the desktop while it's up
+      const items = [...root.querySelectorAll('button, a[href]')].filter((el) => el.offsetParent !== null && el.tabIndex >= 0 && !el.closest('.is-min'))
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      } else if (!root.contains(document.activeElement)) {
+        e.preventDefault()
+        first.focus()
+      }
+    },
+    true,
+  )
 
   return {
     open,

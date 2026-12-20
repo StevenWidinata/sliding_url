@@ -2,11 +2,13 @@
 // only holds what the scene can't: the loading line, the Enter button and a title for screen readers.
 // Enter walks you through the main door into the first wing; the other wings' doors can be
 // clicked in the scene, or picked here (the only way on phones, where they sit outside the view).
-export function createIntro({ manager, count, wings = [], reducedMotion, onEnter, onReady = () => {} }) {
+export function createIntro({ manager, count, wings = [], linked = null, reducedMotion, onEnter, onReady = () => {} }) {
   const root = document.createElement('div')
   root.className = 'intro'
   const touch = matchMedia('(pointer: coarse)').matches
-  const others = wings.slice(1)
+  // the wing Enter leads into: the first, unless the page was opened on a link into another
+  const main = linked || wings[0]
+  const others = wings.filter((w) => w !== main)
   const noteText = touch ? 'Sound on for the full experience' : 'Sound on · Esc leaves a room'
   root.innerHTML = `
     <h1 class="sr-only">Steven Widinata, collected works: an exhibition of ${count} projects</h1>
@@ -51,7 +53,7 @@ export function createIntro({ manager, count, wings = [], reducedMotion, onEnter
       root.classList.add('is-ready')
       btn.disabled = false
       root.querySelectorAll('.intro__wing').forEach((b) => (b.disabled = false))
-      label.textContent = wings.length ? `Enter the ${wings[0].name}` : 'Enter the gallery'
+      label.textContent = main ? `Enter the ${main.name}` : 'Enter the gallery'
       onReady()
     }, delay)
   }
@@ -68,14 +70,14 @@ export function createIntro({ manager, count, wings = [], reducedMotion, onEnter
     onEnter(wing)
     setTimeout(() => root.remove(), reducedMotion ? 300 : 1900)
   }
-  btn.addEventListener('click', () => enter())
+  btn.addEventListener('click', () => enter(linked ? linked.id : null))
   root.querySelectorAll('.intro__wing').forEach((b) => b.addEventListener('click', () => enter(b.dataset.wing)))
   // Enter or Space anywhere on the entrance goes in, without stealing focus for a ring on load
   const onKey = (e) => {
     if (!document.body.contains(root)) return window.removeEventListener('keydown', onKey)
     if ((e.key === 'Enter' || e.key === ' ') && document.activeElement === document.body) {
       e.preventDefault()
-      enter()
+      enter(linked ? linked.id : null)
     }
   }
   window.addEventListener('keydown', onKey)

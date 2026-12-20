@@ -493,6 +493,7 @@ export function createGallery({ container, projects, works = projects, manager, 
   let sideEntry = null // walking through a side door: { t, walk, slot, from, to, lookFrom, lookTo }
   let veil = 0 // the dip to the hall's colour between a side door and its wing (0 = clear)
   let veilFade = false
+  let veilColor = null // a colour for the dip other than the hall's (the Arena's slate)
   const tilt = { yaw: 0, pitch: 0 }
   let interactive = true
   let lastWheel = 0
@@ -756,7 +757,7 @@ export function createGallery({ container, projects, works = projects, manager, 
       se.t = Math.min(1, se.t + rawDt / se.walk)
       camPos.lerpVectors(se.from, se.to, easeInOut(se.t))
       camLook.lerpVectors(se.lookFrom, se.lookTo, easeInOut(clamp01(se.t * 1.5)))
-      veil = smooth(0.55, 0.97, se.t)
+      veil = se.screen ? smooth(0.86, 1, se.t) : smooth(0.55, 0.97, se.t)
       inside = 0
       if (se.t >= 1) {
         // through: stand at the wing's first work and let the view come back (a wing that doesn't
@@ -785,10 +786,13 @@ export function createGallery({ container, projects, works = projects, manager, 
     camera.lookAt(camLook)
     if (veilFade) {
       veil = Math.max(0, veil - rawDt / 0.6)
-      if (veil === 0) veilFade = false
+      if (veil === 0) {
+        veilFade = false
+        veilColor = null
+      }
     }
     veilEl.style.opacity = veil.toFixed(3)
-    veilEl.style.backgroundColor = '#' + cur.c.bg.getHexString()
+    veilEl.style.backgroundColor = veilColor || '#' + cur.c.bg.getHexString()
     // narrow screens lean toward the side the current work hangs on; a little lag-yaw while walking
     const free = inside * (1 - dolly)
     const leanNow = lean * Math.cos(Math.PI * offset)
@@ -910,6 +914,7 @@ export function createGallery({ container, projects, works = projects, manager, 
       if (sideDoor) {
         const hold = !projects.some((p) => p.wing === wing)
         const slot = hold ? 0 : wingStartSlot(wing)
+        veilColor = sideDoor.veil || null
         if (reducedMotion) {
           offset = target = slot
           intro.u = 1
@@ -919,16 +924,29 @@ export function createGallery({ container, projects, works = projects, manager, 
           }
           return
         }
+        const sc = sideDoor.screen
+        let to, lookTo
+        if (sc) {
+          // sit down at the screen, close enough that it fills the view whatever its shape
+          const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+          const d = Math.min(sc.h / 2 / tanV, sc.w / 2 / (tanV * camera.aspect)) * 0.96
+          to = door.localToWorld(new THREE.Vector3(sc.x, sc.y, sc.z + d))
+          lookTo = door.localToWorld(new THREE.Vector3(sc.x, sc.y, sc.z))
+        } else {
+          to = door.localToWorld(new THREE.Vector3(sideDoor.x, EYE, sideDoor.threshold))
+          lookTo = door.localToWorld(new THREE.Vector3(sideDoor.x, EYE + 0.15, sideDoor.back))
+        }
         sideEntry = {
           hold,
           wing,
+          screen: !!sc,
           t: 0,
-          walk: Math.max(1.2, dur * 0.55),
+          walk: sc ? Math.max(1.6, dur * 0.9) : Math.max(1.2, dur * 0.55),
           slot,
           from: camPos.clone(),
           lookFrom: camLook.clone(),
-          to: door.localToWorld(new THREE.Vector3(sideDoor.x, EYE, sideDoor.threshold)),
-          lookTo: door.localToWorld(new THREE.Vector3(sideDoor.x, EYE + 0.15, sideDoor.back)),
+          to,
+          lookTo,
         }
         return
       }

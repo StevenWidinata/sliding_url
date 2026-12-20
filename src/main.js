@@ -5,7 +5,7 @@ import './styles/detail.css'
 import './styles/intro.css'
 import './styles/search.css'
 import './styles/arena.css'
-import { projects, allWorks, competitions, WINGS } from './projects.js'
+import { projects, allWorks, arenaWorks, competitions, WINGS } from './projects.js'
 import { createGallery, webglAvailable } from './gallery.js'
 import { createHud, addPill } from './ui.js'
 import { createDetail } from './detail.js'
@@ -34,10 +34,16 @@ let enter = () => {}
 // the wing doors in the foyer become clickable once the entrance is ready
 let introReady = false
 let foyerTarget = null
+// a link into the Arena (/#arena, /#arena/slug or an Arena work's /#slug) makes Enter go there
+const linkedArena = (() => {
+  const [first, second] = location.hash.slice(1).split('/')
+  return first === 'arena' || arenaWorks.some((p) => p.slug === (first === 'arena' ? second : first))
+})()
 const intro = createIntro({
   manager,
   count: allWorks.length,
   wings: WINGS,
+  linked: linkedArena ? WINGS.find((w) => w.id === 'arena') : null,
   reducedMotion,
   onEnter: (wing) => enter(wing),
   onReady: () => {
@@ -250,12 +256,14 @@ async function boot() {
     entered = true
     gallery.setFoyerPickable(false)
     enterHooks.forEach((fn) => fn())
-    // a deep link (/#slug) to an Arena work goes in through the Arena's door, straight to its file
-    const hashSlug = location.hash.slice(1)
-    if (arena.has(hashSlug)) {
-      wing = 'arena'
-      arenaSlug = hashSlug
-      history.replaceState(null, '', location.pathname)
+    // a link to the Arena (/#arena, /#arena/slug, or an Arena work's /#slug) goes in through its door
+    const [first, second] = location.hash.slice(1).split('/')
+    const hashSlug = first === 'arena' ? second : first
+    if (first === 'arena' || arena.has(hashSlug)) {
+      if (wing === null || wing === 'arena') {
+        wing = 'arena'
+        arenaSlug = arena.has(hashSlug) ? hashSlug : null
+      } else history.replaceState(null, '', location.pathname) // chose the Studio's door instead
     }
     if (wing === 'arena') {
       // the gallery walks to the Arena's door and emits 'through' when it gets there
