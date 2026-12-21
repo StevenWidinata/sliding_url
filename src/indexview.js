@@ -1,4 +1,5 @@
-// Index: a floor plan of the hall (click a spot to walk there) beside a list of every work.
+// Index: a visitor's map of the hall (click a spot to walk there) beside a list of every work.
+// Hovering a work hangs its picture in the middle of the map; the map tips toward the pointer.
 // Also the whole site when WebGL is unavailable (then there's no plan to walk).
 import { posterSrc } from './posters.js'
 import { statusInfo, statusDot, STATUS_COLORS } from './status.js'
@@ -68,7 +69,7 @@ function planSvg(plan, projects) {
       <g class="plan__door" transform="translate(0 ${ro})">
         <path d="M -9 0 L -9 9 M 9 0 L 9 9"></path>
         <path class="plan__arrow" d="M 0 15 L 0 3 M -3 6 L 0 3 L 3 6"></path>
-        <text y="24">ENTRANCE</text>
+        <text y="24">Entrance</text>
       </g>
       <path class="plan__dir" marker-end="url(#plan-arrow)" d="${(() => {
         const [x1, y1] = at(plan.door.angle + 0.35, rc)
@@ -77,8 +78,6 @@ function planSvg(plan, projects) {
       })()}"></path>
       ${spots}
       <g class="plan__here" hidden><circle r="3.4"></circle><circle class="plan__here-ring" r="3.4"></circle></g>
-      <text class="plan__centre" y="-4">THE HALL</text>
-      <text class="plan__centre plan__centre--sub" y="8">${plan.slots} frames · ${projects.length} works</text>
     </svg>`
 }
 
@@ -91,7 +90,7 @@ function arenaSection(competitions, after) {
   if (!arena || !works.length) return ''
   return `
       <section class="wing wing--arena" aria-labelledby="wing-arena">
-        <h3 class="wing__head" id="wing-arena"><span class="wing__swatch" style="background:${arena.tint}" aria-hidden="true"></span><span class="wing__name">${arena.name}</span><span class="wing__about">${arena.about} · ${works.length}</span></h3>
+        <h3 class="wing__head" id="wing-arena"><span class="wing__swatch" style="background:${arena.tint}" aria-hidden="true"></span><span class="wing__name">${arena.name}</span><span class="wing__about">${arena.about}, ${works.length}</span></h3>
         <ol class="works">
         ${works
           .map((p, k) => {
@@ -100,7 +99,7 @@ function arenaSection(competitions, after) {
           <li class="work${p.url ? '' : ' work--soon'}" style="--d:${after + k}">
             <button class="work__open" type="button" data-arena="${p.slug}" aria-label="Open ${esc(p.title)} in the Arena">
               <span class="work__media"><img src="${posterSrc(p)}" alt="" loading="lazy" decoding="async" /></span>
-              <span class="work__num" aria-hidden="true"></span>
+              <span class="work__num work__num--arena" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M1.5 4.5h5l1.5 1.5h6.5v7.5h-13z" fill="currentColor"/></svg></span>
               <span class="work__text">
                 <span class="work__title">${esc(p.title)}</span>
                 <span class="work__kicker">${esc(p.competition)}</span>
@@ -130,22 +129,32 @@ export function createIndexView({ projects, competitions = [], gallery, hud, get
   root.innerHTML = `
     <header class="index__head">
       <div class="index__heading">
-        <p class="index__kicker">Steven Widinata · Collected Works</p>
-        <h2 class="index__title">Index <em>of works</em></h2>
+        <h2 class="index__title">Index</h2>
         <p class="index__meta">
-          <span>${total} works</span>
-          <span>${statusDot('ok')} ${live} live</span>
+          <span>${total} works in ${arenaWorks.length ? 'two rooms' : 'one room'}</span>
+          <span>${statusDot('ok')} ${live} online</span>
           ${live < total ? `<span>${statusDot('soon')} ${total - live} coming soon</span>` : ''}
         </p>
       </div>
-      ${standalone ? '' : '<button class="pill index__close" type="button">Back to gallery</button>'}
+      ${
+        standalone
+          ? ''
+          : `<button class="pill index__close" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Back to the hall</button>`
+      }
     </header>
     <div class="index__body${plan ? '' : ' index__body--solo'}">
       ${
         plan
           ? `<figure class="plan">
-              ${planSvg(plan, projects)}
-              <figcaption class="plan__cap">Click a number to walk to that work${plan.wings.length > 1 ? '. Each wing is shaded in its colour, with an archway where it begins' : ''}${plan.slots > plan.works ? `, and every work hangs ${plan.slots / plan.works === 2 ? 'twice' : `${plan.slots / plan.works} times`} around the ring` : ''}.</figcaption>
+              <div class="plan__stage" style="--peek:${((2 * plan.inner * 0.6) / plan.outer / 2.36) * 100}%">
+                ${planSvg(plan, projects)}
+                <div class="plan__peek" aria-hidden="true">
+                  <span class="peek__frame"><img alt="" decoding="async" /></span>
+                  <span class="peek__title"></span>
+                  <span class="peek__sub"></span>
+                </div>
+              </div>
+              <figcaption class="plan__cap">Click a number to walk there${plan.slots > plan.works ? `. Every work hangs ${plan.slots / plan.works === 2 ? 'twice' : `${plan.slots / plan.works} times`} around the ring` : ''}${plan.wings.length > 1 ? ', and each wing is shaded in its colour' : ''}</figcaption>
             </figure>`
           : ''
       }
@@ -154,15 +163,15 @@ export function createIndexView({ projects, competitions = [], gallery, hud, get
           const works = projects.map((p, i) => ({ p, i })).filter(({ p }) => p.wing === wing.id)
           if (!works.length) return ''
           return `
-      <section class="wing" aria-labelledby="wing-${wing.id}">
-        <h3 class="wing__head" id="wing-${wing.id}"><span class="wing__swatch" style="background:${wing.tint}" aria-hidden="true"></span><span class="wing__name">${wing.name}</span><span class="wing__about">${wing.about} · ${works.length}</span></h3>
+      <section class="wing wing--${wing.id}" aria-labelledby="wing-${wing.id}">
+        <h3 class="wing__head" id="wing-${wing.id}"><span class="wing__swatch" style="background:${wing.tint}" aria-hidden="true"></span><span class="wing__name">${wing.name}</span><span class="wing__about">${wing.about}, ${works.length}</span></h3>
         <ol class="works">
         ${works
           .map(({ p, i }) => {
             const repo = repoInfo(p)
             return `
           <li class="work${p.url ? '' : ' work--soon'}" style="--d:${i}" data-pi="${i}">
-            <button class="work__open" type="button" data-pi="${i}" aria-label="Open ${p.title}">
+            <button class="work__open" type="button" data-pi="${i}" aria-label="Open ${esc(p.title)}">
               <span class="work__media"><img src="${posterSrc(p)}" alt="" loading="lazy" decoding="async" /></span>
               <span class="work__num">${pad(i + 1)}</span>
               <span class="work__text">
@@ -212,14 +221,92 @@ export function createIndexView({ projects, competitions = [], gallery, hud, get
   }
   renderStatus()
 
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches
+  const stage = root.querySelector('.plan__stage')
+  const peek = root.querySelector('.plan__peek')
+
+  // the work you're standing at, from the gallery's current frame
+  const herePi = () => {
+    if (!plan || gallery.currentSlot === undefined) return null
+    const at = plan.positions.find((q) => q.slot === gallery.currentSlot)
+    return at ? at.pi : null
+  }
+
+  // the middle of the map shows one work: the one under the pointer, else where you're standing
+  let shown = null
+  let turning = null
+  function paintPeek(pi) {
+    const p = projects[pi]
+    peek.querySelector('img').src = posterSrc(p)
+    peek.querySelector('.peek__title').textContent = p.title
+    peek.querySelector('.peek__sub').textContent = pi === herePi() ? 'You are here' : `No. ${pad(pi + 1)}, ${p.kicker}`
+  }
+  function showPeek(pi) {
+    if (!peek) return
+    if (pi === null) pi = herePi()
+    if (pi === null || pi === shown) return
+    const first = shown === null
+    shown = pi
+    peek.classList.toggle('is-here', pi === herePi())
+    const frame = peek.querySelector('.peek__frame')
+    if (first || reduced || !frame.animate) return paintPeek(pi)
+    // turn the picture on its hook: out edge-on, swap, back in
+    if (turning) return
+    turning = frame.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(90deg)' }], { duration: 130, easing: 'ease-in' })
+    turning.onfinish = () => {
+      paintPeek(shown)
+      frame.animate([{ transform: 'rotateY(-90deg)' }, { transform: 'rotateY(0deg)' }], { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+      turning = null
+    }
+  }
+
   // hovering a work lights up its spots on the plan, and the other way round
   function highlight(pi) {
     root.querySelectorAll('[data-pi]').forEach((el) => el.classList.toggle('is-lit', pi !== null && +el.dataset.pi === pi))
+    showPeek(pi)
+  }
+
+  // the map tips toward the pointer like a sheet picked up off a table; the picture floats above it
+  if (stage && fine && !reduced) {
+    stage.addEventListener('pointermove', (e) => {
+      const r = stage.getBoundingClientRect()
+      const x = (e.clientX - r.left) / r.width - 0.5
+      const y = (e.clientY - r.top) / r.height - 0.5
+      stage.style.setProperty('--ry', `${(x * 12).toFixed(2)}deg`)
+      stage.style.setProperty('--rx', `${(-y * 10).toFixed(2)}deg`)
+    })
+    stage.addEventListener('pointerleave', () => {
+      stage.style.setProperty('--ry', '0deg')
+      stage.style.setProperty('--rx', '0deg')
+    })
+  }
+
+  // each thumbnail leans toward the pointer, like a small frame tilted in the hand
+  if (fine && !reduced) {
+    root.addEventListener('pointermove', (e) => {
+      const btn = e.target.closest('.work__open')
+      if (!btn) return
+      const media = btn.querySelector('.work__media')
+      const r = media.getBoundingClientRect()
+      const x = Math.max(-0.5, Math.min(0.5, (e.clientX - r.left) / r.width - 0.5))
+      const y = Math.max(-0.5, Math.min(0.5, (e.clientY - r.top) / r.height - 0.5))
+      media.style.setProperty('--ry', `${(x * 22).toFixed(2)}deg`)
+      media.style.setProperty('--rx', `${(-y * 16).toFixed(2)}deg`)
+    })
+    root.addEventListener('pointerout', (e) => {
+      const btn = e.target.closest('.work__open')
+      if (!btn || btn.contains(e.relatedTarget)) return
+      const media = btn.querySelector('.work__media')
+      media.style.removeProperty('--ry')
+      media.style.removeProperty('--rx')
+    })
   }
   root.addEventListener('pointerover', (e) => {
     const el = e.target.closest('.work[data-pi], .plan__spot')
     highlight(el ? +el.dataset.pi : null)
   })
+  root.addEventListener('pointerleave', () => highlight(null))
   root.addEventListener('focusin', (e) => {
     const el = e.target.closest('.work[data-pi]')
     highlight(el ? +el.dataset.pi : null)
@@ -232,6 +319,8 @@ export function createIndexView({ projects, competitions = [], gallery, hud, get
     if (!spot) return
     here.setAttribute('transform', spot.getAttribute('transform'))
     here.hidden = false
+    shown = null
+    showPeek(null)
   }
 
   function open() {

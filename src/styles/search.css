@@ -1,5 +1,14 @@
-/* ---------- Index: floor plan + list of works ---------- */
+/* ---------- Index: a visitor's map of the hall beside a list of every work ----------
+   Studio works sit in small gilt frames, Arena works on the beige plastic of its computer,
+   so the list carries the same materials as the rooms. */
 .index {
+  --frame: #b38a46;
+  --frame-hi: #e2c07e;
+  --frame-lo: #6e521f;
+  --mat: #f7f4ec;
+  --plastic: #d6d1c6;
+  --plastic-hi: #f2efe8;
+  --plastic-lo: #8f897c;
   position: fixed;
   inset: 0;
   z-index: 25;
@@ -8,82 +17,64 @@
   padding: max(22px, env(safe-area-inset-top)) clamp(20px, 5vw, 80px) 64px;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.45s var(--ease), visibility 0s linear 0.45s;
+  translate: 0 18px;
+  transition:
+    opacity 0.4s var(--ease),
+    translate 0.6s var(--ease),
+    visibility 0s linear 0.45s;
+}
+
+:root[data-theme='dark'] .index {
+  --mat: #e9e4d8;
 }
 
 .index.is-open {
   opacity: 1;
   visibility: visible;
-  transition: opacity 0.45s var(--ease), visibility 0s;
+  translate: 0 0;
+  transition:
+    opacity 0.4s var(--ease),
+    translate 0.6s var(--ease),
+    visibility 0s;
 }
 
 .index__head {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: 16px;
-  padding-bottom: clamp(18px, 2.6vw, 28px);
+  padding-bottom: clamp(16px, 2.4vw, 24px);
   margin-bottom: clamp(24px, 4vw, 44px);
   border-bottom: 1px solid var(--line);
-  position: relative;
-}
-
-/* a short gold rule over the hairline, like a catalogue page */
-.index__head::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -1px;
-  width: 72px;
-  height: 2px;
-  background: var(--gold);
-}
-
-.index__kicker {
-  margin: 0 0 14px;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: var(--muted);
 }
 
 .index__title {
   margin: 0;
-  font-size: clamp(30px, 4.4vw, 56px);
-  font-weight: 300;
-  font-stretch: 125%;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
-.index__title em {
-  font-family: var(--serif);
-  font-style: italic;
-  font-weight: 400;
-  font-stretch: 100%;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--gold);
+  font-size: clamp(40px, 6vw, 76px);
+  font-weight: 600;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
 }
 
 .index__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 22px;
-  margin: 16px 0 0;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  gap: 6px 20px;
+  margin: 14px 0 0;
+  font-size: 14px;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .index__meta span {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+
+.index__close {
+  flex-shrink: 0;
 }
 
 .index__body {
@@ -103,13 +94,14 @@
   }
 }
 
-/* floor plan */
+/* ---------- the map ---------- */
 .plan {
   margin: 0;
   position: sticky;
   top: 24px;
   display: grid;
   gap: 12px;
+  perspective: 1100px;
 }
 
 @media (max-width: 900px) {
@@ -121,11 +113,22 @@
   }
 }
 
+.plan__stage {
+  --rx: 0deg;
+  --ry: 0deg;
+  position: relative;
+  width: min(100%, calc((100vh - 190px) * 236 / 248));
+  min-width: 260px;
+  aspect-ratio: 236 / 248;
+  justify-self: center;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.5s var(--ease);
+}
+
 .plan__svg {
   width: 100%;
-  max-height: calc(100vh - 230px);
-  min-height: 280px;
-  height: auto;
+  height: 100%;
   display: block;
   overflow: visible;
 }
@@ -141,7 +144,7 @@
   stroke-opacity: 0.2;
 }
 
-:root[data-theme="dark"] .plan__wing {
+:root[data-theme='dark'] .plan__wing {
   stroke-opacity: 0.32;
 }
 
@@ -158,16 +161,7 @@
   stroke-dasharray: 1.5 2.5;
 }
 
-.plan__wall {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 1.1;
-}
-
-:root[data-theme="dark"] .plan__wall {
-  filter: drop-shadow(0 0 2px rgba(241, 239, 233, 0.35));
-}
-
+.plan__wall,
 .plan__door path {
   fill: none;
   stroke: var(--ink);
@@ -181,27 +175,11 @@
   stroke-linejoin: round;
 }
 
-.plan__door text,
-.plan__centre {
+.plan__door text {
   font-family: var(--display);
-  font-size: 4.6px;
-  font-weight: 700;
-  letter-spacing: 0.3em;
-  text-anchor: middle;
-  fill: var(--muted);
-}
-
-.plan__centre {
-  font-size: 6px;
-  fill: var(--ink);
-}
-
-.plan__centre--sub {
-  font-family: var(--serif);
-  font-style: italic;
-  font-weight: 400;
   font-size: 5.4px;
-  letter-spacing: 0;
+  font-weight: 500;
+  text-anchor: middle;
   fill: var(--muted);
 }
 
@@ -220,6 +198,10 @@
   cursor: pointer;
 }
 
+.plan__spot > * {
+  transform-box: fill-box;
+}
+
 .plan__halo {
   fill: var(--gold);
   opacity: 0;
@@ -236,7 +218,7 @@
 .plan__num {
   font-family: var(--display);
   font-size: 5.2px;
-  font-weight: 800;
+  font-weight: 600;
   text-anchor: middle;
   fill: var(--ink);
   pointer-events: none;
@@ -253,8 +235,8 @@
 }
 
 .plan__spot.is-lit .plan__disc {
-  fill: var(--gold);
-  stroke: var(--gold);
+  fill: var(--frame);
+  stroke: var(--frame-lo);
 }
 
 .plan__spot.is-lit .plan__num {
@@ -271,6 +253,7 @@
   stroke-width: 0.5;
 }
 
+/* a live marker: you are standing here */
 .plan__here .plan__here-ring {
   transform-box: fill-box;
   transform-origin: center;
@@ -282,6 +265,59 @@
   to { transform: scale(4.2); opacity: 0; }
 }
 
+/* the picture in the middle of the ring, hung a little above the floor */
+.plan__peek {
+  position: absolute;
+  left: 50%;
+  top: calc(118 / 248 * 100%);
+  width: var(--peek);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+  translate: -50% -56%;
+  transform: translateZ(46px);
+  pointer-events: none;
+}
+
+.peek__frame {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  padding: 6%;
+  margin-bottom: 10px;
+  background: var(--mat);
+  border: 6px solid var(--frame);
+  border-image: linear-gradient(135deg, var(--frame-hi), var(--frame) 40%, var(--frame-lo)) 1;
+  box-shadow: 0 18px 26px -16px rgba(40, 28, 10, 0.55);
+  backface-visibility: hidden;
+}
+
+.peek__frame img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  outline: 1px solid rgba(0, 0, 0, 0.14);
+}
+
+.peek__title {
+  font-size: clamp(14px, 1.5vw, 18px);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.peek__sub {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.plan__peek.is-here .peek__sub {
+  color: var(--gold);
+}
+
 .plan__cap {
   font-family: var(--serif);
   font-style: italic;
@@ -290,7 +326,7 @@
   text-align: center;
 }
 
-/* list of works */
+/* ---------- the list ---------- */
 .wings {
   display: grid;
   gap: clamp(30px, 4vw, 48px);
@@ -301,7 +337,7 @@
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 4px 14px;
+  gap: 4px 12px;
   margin: 0 0 12px;
   font-weight: 400;
 }
@@ -310,21 +346,19 @@
   align-self: center;
   width: 10px;
   height: 10px;
-  border-radius: 2px;
+  border-radius: 3px;
 }
 
 .wing__name {
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: clamp(24px, 2.6vw, 32px);
+  font-size: clamp(22px, 2.4vw, 28px);
+  font-weight: 600;
   line-height: 1.1;
-  color: var(--gold);
 }
 
 .wing__about {
   font-family: var(--serif);
   font-style: italic;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--muted);
 }
 
@@ -342,18 +376,21 @@
   gap: 12px;
   border-bottom: 1px solid var(--line);
   opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.5s var(--ease), transform 0.6s var(--ease), background 0.25s;
+  translate: 0 14px;
+  transition:
+    opacity 0.5s var(--ease),
+    translate 0.6s var(--ease),
+    background-color 0.25s;
 }
 
 .index.is-open .work {
   opacity: 1;
-  transform: none;
-  transition-delay: calc(0.05s + var(--d) * 0.035s), calc(0.05s + var(--d) * 0.035s), 0s;
+  translate: 0 0;
+  transition-delay: calc(0.08s + var(--d) * 0.035s), calc(0.08s + var(--d) * 0.035s), 0s;
 }
 
 .work.is-lit {
-  background: color-mix(in srgb, var(--gold) 7%, transparent);
+  background-color: color-mix(in srgb, var(--gold) 8%, transparent);
 }
 
 .work__open {
@@ -365,11 +402,12 @@
   text-align: left;
   cursor: pointer;
   display: grid;
-  grid-template-columns: clamp(96px, 13vw, 150px) 34px minmax(0, 1fr);
+  grid-template-columns: clamp(104px, 13vw, 156px) 32px minmax(0, 1fr);
   align-items: center;
-  gap: clamp(12px, 2vw, 22px);
-  padding: 14px 0 14px 4px;
+  gap: clamp(12px, 2vw, 20px);
+  padding: 16px 0 16px 8px;
   min-width: 0;
+  perspective: 700px;
 }
 
 .work__open:focus-visible {
@@ -377,13 +415,22 @@
   outline-offset: 2px;
 }
 
+/* Studio: a small gilt frame with a white mat, like the ones on the walls */
 .work__media {
+  --rx: 0deg;
+  --ry: 0deg;
   display: block;
   aspect-ratio: 16 / 10;
-  overflow: hidden;
-  background: #111;
-  border: 3px solid #151515;
-  box-shadow: 0 14px 24px -18px rgba(0, 0, 0, 0.55);
+  padding: 5px;
+  background: var(--mat);
+  border: 5px solid var(--frame);
+  border-image: linear-gradient(135deg, var(--frame-hi), var(--frame) 40%, var(--frame-lo)) 1;
+  box-shadow: 0 12px 18px -14px rgba(40, 28, 10, 0.6);
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition:
+    transform 0.45s var(--ease),
+    box-shadow 0.45s var(--ease),
+    translate 0.45s var(--ease);
 }
 
 .work__media img {
@@ -391,41 +438,86 @@
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.6s var(--ease);
+  outline: 1px solid rgba(0, 0, 0, 0.14);
 }
 
-.work__open:hover .work__media img,
-.work__open:focus-visible .work__media img {
-  transform: scale(1.05);
+.work__open:hover .work__media,
+.work__open:focus-visible .work__media {
+  translate: 0 -3px;
+  box-shadow: 0 22px 26px -16px rgba(40, 28, 10, 0.55);
 }
 
+/* Arena: the beige plastic bezel of its computer, screen sunk into it */
+.wing--arena .work__media {
+  padding: 6px 6px 9px;
+  background: var(--plastic);
+  border: 0;
+  border-radius: 6px;
+  box-shadow:
+    inset -2px -2px 0 var(--plastic-lo),
+    inset 2px 2px 0 var(--plastic-hi),
+    0 12px 18px -14px rgba(16, 19, 22, 0.6);
+}
+
+.wing--arena .work__media img {
+  border-radius: 3px;
+  outline: 0;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+
+.wing--arena .work__open:hover .work__media,
+.wing--arena .work__open:focus-visible .work__media {
+  box-shadow:
+    inset -2px -2px 0 var(--plastic-lo),
+    inset 2px 2px 0 var(--plastic-hi),
+    0 22px 26px -16px rgba(16, 19, 22, 0.55);
+}
+
+/* the number on a brass plate, as on the hall's wall label */
 .work__num {
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 18px;
-  color: var(--gold);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--plate, #b8914f);
+  color: var(--plate-ink, #241a0c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+  font: 600 13px/1 var(--display);
   font-variant-numeric: tabular-nums;
+}
+
+.work__num--arena {
+  background: var(--plastic);
+  color: #9c4034;
+  box-shadow:
+    inset -2px -2px 0 var(--plastic-lo),
+    inset 2px 2px 0 var(--plastic-hi);
+  border-radius: 4px;
+}
+
+.work__num--arena svg {
+  width: 16px;
+  height: 16px;
 }
 
 .work__text {
   display: grid;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
 }
 
 .work__title {
-  font-size: clamp(16px, 1.7vw, 21px);
-  font-weight: 800;
-  font-stretch: 112%;
-  text-transform: uppercase;
-  line-height: 1.05;
+  font-size: clamp(17px, 1.6vw, 20px);
+  font-weight: 600;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
 
 .work__kicker {
   font-family: var(--serif);
   font-style: italic;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--muted);
 }
 
@@ -433,11 +525,10 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  margin-top: 2px;
+  font-size: 12.5px;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .work__gh {
@@ -449,20 +540,33 @@
   border: 1px solid var(--line);
   border-radius: 50%;
   color: var(--ink);
-  transition: background 0.25s, color 0.25s, border-color 0.25s;
+  transition: background-color 0.25s, color 0.25s, border-color 0.25s;
 }
 
 .work__gh:hover,
 .work__gh:focus-visible {
-  background: var(--ink);
+  background-color: var(--ink);
   color: var(--bg);
   border-color: var(--ink);
-  outline: none;
+}
+
+.work__gh:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .index__head {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 20px;
+  }
 }
 
 @media (max-width: 520px) {
   .work__open {
-    grid-template-columns: 88px minmax(0, 1fr);
+    grid-template-columns: 96px minmax(0, 1fr);
+    padding-left: 0;
   }
   .work__num {
     display: none;
@@ -470,8 +574,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .index {
+    translate: none;
+  }
   .plan__here .plan__here-ring {
     animation: none;
+  }
+  .plan__stage,
+  .work__media {
+    transform: none;
+    transition: none;
   }
 }
 
@@ -510,8 +622,10 @@
 .palette__box {
   position: relative;
   width: min(620px, 100%);
-  background: var(--bg);
+  background: var(--card, var(--bg));
   border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
   box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.5);
   opacity: 0;
   transform: translateY(-10px) scale(0.98);
@@ -570,6 +684,7 @@
   align-items: center;
   gap: 14px;
   padding: 8px 10px;
+  border-radius: 8px;
   cursor: pointer;
 }
 
@@ -582,6 +697,7 @@
   height: 40px;
   object-fit: cover;
   border: 2px solid #151515;
+  border-radius: 3px;
   flex-shrink: 0;
 }
 
@@ -593,10 +709,8 @@
 }
 
 .palette__text strong {
-  font-size: 14px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .palette__text em {

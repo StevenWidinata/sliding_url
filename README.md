@@ -16,7 +16,7 @@ A 3D museum that doubles as a directory of all my projects. Walk through a doorw
 - **Brass nameplates** under every work: the name engraved, its number and a live status dot, with a glint that moves as you walk past.
 - **Living artworks**: the current work plays a short muted loop of the real site.
 - **Live status** from `/api/status`, which pings every site server-side (retries once, cached 60 s).
-- **Index floor plan**: a top-down plan of the hall showing every frame and where you're standing; click a number to walk there. Beside it, a list of every work grouped by wing, with GitHub links (also the whole site when WebGL isn't available).
+- **Index**: a visitor's map of the hall showing every frame and where you're standing; click a number to walk there. The map tips toward the pointer, and the work you hover (or the one you're standing at) hangs framed in the middle of the ring. Beside it, every work grouped by room: Studio works in small gilt frames with brass number plates, Arena works on the beige plastic of its computer, each leaning toward the pointer, with GitHub links. It's also the whole site when WebGL isn't available.
 - **Ctrl/⌘+K search**.
 - **Day / night** themes (remembered; `T` toggles).
 - **Generative soundtrack**: original ambient music synthesised live with the Web Audio API, so there's no copyright to worry about (`M` mutes).
