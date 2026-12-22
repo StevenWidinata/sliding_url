@@ -5,6 +5,7 @@ import { posterSrc } from './posters.js'
 import { statusInfo, statusDot, STATUS_COLORS } from './status.js'
 import { GITHUB_ICON, repoInfo } from './github.js'
 import { WINGS } from './projects.js'
+import { toneOf } from './arenaArt.js'
 
 const pad = (n) => String(n).padStart(2, '0')
 const SVG_R = 100 // outer wall radius in the plan's own units
@@ -83,23 +84,26 @@ function planSvg(plan, projects) {
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
-/** The Arena's works, by competition: each opens its file on the Arena's desktop. */
+// the Arena's pixel folder, as a 16 by 16 icon: ink outline, back and tab in the darker tone, front in the lighter
+const FOLDER_ICON = '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path d="M1 2h6v1h8v11H1z" fill="var(--a-ink)"/><path d="M2 3h4v1h8v9H2z" fill="var(--tone-back)"/><path d="M1 7h14v7H1z" fill="var(--a-ink)"/><path d="M2 8h12v5H2z" fill="var(--tone)"/><path d="M2 8h12v1H2z" fill="var(--tone-hi)"/></svg>'
+
+/** The Arena's works, by competition: each sticks out of its competition's folder and opens it on the Arena's desktop. */
 function arenaSection(competitions, after) {
   const arena = WINGS.find((w) => w.id === 'arena')
-  const works = competitions.flatMap((c) => c.works)
+  const works = competitions.flatMap((c, ci) => c.works.map((p) => ({ p, tone: toneOf(ci) })))
   if (!arena || !works.length) return ''
   return `
       <section class="wing wing--arena" aria-labelledby="wing-arena">
         <h3 class="wing__head" id="wing-arena"><span class="wing__swatch" style="background:${arena.tint}" aria-hidden="true"></span><span class="wing__name">${arena.name}</span><span class="wing__about">${arena.about}, ${works.length}</span></h3>
         <ol class="works">
         ${works
-          .map((p, k) => {
+          .map(({ p, tone }, k) => {
             const repo = repoInfo(p)
             return `
-          <li class="work${p.url ? '' : ' work--soon'}" style="--d:${after + k}">
+          <li class="work${p.url ? '' : ' work--soon'}" style="--d:${after + k};--tone:${tone.front};--tone-back:${tone.back};--tone-hi:${tone.hi};--tone-dot:${tone.dot}">
             <button class="work__open" type="button" data-arena="${p.slug}" aria-label="Open ${esc(p.title)} in the Arena">
-              <span class="work__media"><img src="${posterSrc(p)}" alt="" loading="lazy" decoding="async" /></span>
-              <span class="work__num work__num--arena" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M1.5 4.5h5l1.5 1.5h6.5v7.5h-13z" fill="currentColor"/></svg></span>
+              <span class="work__media"><span class="work__folder"><img src="${posterSrc(p)}" alt="" loading="lazy" decoding="async" /><span class="work__flap"></span></span></span>
+              <span class="work__num work__num--arena" aria-hidden="true">${FOLDER_ICON}</span>
               <span class="work__text">
                 <span class="work__title">${esc(p.title)}</span>
                 <span class="work__kicker">${esc(p.competition)}</span>

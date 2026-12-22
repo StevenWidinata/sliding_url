@@ -1,14 +1,15 @@
 /* ---------- Index: a visitor's map of the hall beside a list of every work ----------
-   Studio works sit in small gilt frames, Arena works on the beige plastic of its computer,
+   Studio works sit in small gilt frames, Arena works stick out of pixel folders on its cobalt sky,
    so the list carries the same materials as the rooms. */
 .index {
   --frame: #b38a46;
   --frame-hi: #e2c07e;
   --frame-lo: #6e521f;
   --mat: #f7f4ec;
-  --plastic: #d6d1c6;
-  --plastic-hi: #f2efe8;
-  --plastic-lo: #8f897c;
+  --a-ink: #0d1238;
+  --a-sky: #2346e8;
+  --a-sky-hi: #4f74ff;
+  --a-star: #c9d4ff;
   position: fixed;
   inset: 0;
   z-index: 25;
@@ -447,30 +448,89 @@
   box-shadow: 0 22px 26px -16px rgba(40, 28, 10, 0.55);
 }
 
-/* Arena: the beige plastic bezel of its computer, screen sunk into it */
+/* Arena: a pixel folder in its competition's colour on a patch of the Arena's sky, the
+   screenshot sticking out of it; the flap drops a little under the pointer, as on the desk */
 .wing--arena .work__media {
-  padding: 6px 6px 9px;
-  background: var(--plastic);
+  display: grid;
+  place-items: end center;
+  padding: 10px 14% 0;
   border: 0;
-  border-radius: 6px;
-  box-shadow:
-    inset -2px -2px 0 var(--plastic-lo),
-    inset 2px 2px 0 var(--plastic-hi),
-    0 12px 18px -14px rgba(16, 19, 22, 0.6);
+  border-radius: 0;
+  background:
+    linear-gradient(var(--a-star) 0 0) 12% 18% / 3px 3px no-repeat,
+    linear-gradient(var(--a-star) 0 0) 88% 12% / 3px 3px no-repeat,
+    linear-gradient(var(--a-star) 0 0) 6% 64% / 2px 2px no-repeat,
+    linear-gradient(var(--a-star) 0 0) 93% 58% / 2px 2px no-repeat,
+    linear-gradient(var(--a-star) 0 0) 70% 6% / 2px 2px no-repeat,
+    linear-gradient(180deg, var(--a-sky) 30%, var(--a-sky-hi));
+  box-shadow: 4px 4px 0 var(--a-ink);
+  overflow: hidden;
+}
+
+.work__folder {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 86%;
+  padding: 9% 6% 0;
+  background: var(--tone-back);
+  border: 2px solid var(--a-ink);
+  border-bottom: 0;
+}
+
+/* the tab */
+.work__folder::before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  bottom: 100%;
+  width: 40%;
+  height: 7px;
+  background: var(--tone-back);
+  border: 2px solid var(--a-ink);
+  border-bottom: 0;
 }
 
 .wing--arena .work__media img {
-  border-radius: 3px;
-  outline: 0;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3);
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-position: top;
+  outline: 2px solid var(--a-ink);
+  transition: translate 0.45s var(--ease);
+}
+
+.work__flap {
+  position: absolute;
+  inset: auto -2px 0;
+  height: 56%;
+  border-top: 2px solid var(--a-ink);
+  border-inline: 2px solid var(--a-ink);
+  background:
+    linear-gradient(var(--tone-hi) 0 0) top / 100% 2px no-repeat,
+    conic-gradient(var(--tone-dot) 25%, transparent 0 50%, var(--tone-dot) 0 75%, transparent 0) 0 0 / 4px 4px,
+    var(--tone);
+  transform-origin: bottom;
+  transition: transform 0.45s var(--ease);
 }
 
 .wing--arena .work__open:hover .work__media,
 .wing--arena .work__open:focus-visible .work__media {
-  box-shadow:
-    inset -2px -2px 0 var(--plastic-lo),
-    inset 2px 2px 0 var(--plastic-hi),
-    0 22px 26px -16px rgba(16, 19, 22, 0.55);
+  translate: 0 -3px;
+  box-shadow: 6px 7px 0 var(--a-ink);
+}
+
+.wing--arena .work__open:hover .work__media img,
+.wing--arena .work__open:focus-visible .work__media img {
+  translate: 0 -8%;
+}
+
+.wing--arena .work__open:hover .work__flap,
+.wing--arena .work__open:focus-visible .work__flap {
+  transform: perspective(300px) rotateX(-24deg);
+}
+
+.wing--arena .work__open:focus-visible {
+  outline-color: var(--a-sky);
 }
 
 /* the number on a brass plate, as on the hall's wall label */
@@ -488,17 +548,33 @@
 }
 
 .work__num--arena {
-  background: var(--plastic);
-  color: #9c4034;
-  box-shadow:
-    inset -2px -2px 0 var(--plastic-lo),
-    inset 2px 2px 0 var(--plastic-hi);
-  border-radius: 4px;
+  background: var(--a-sky);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--a-ink);
 }
 
 .work__num--arena svg {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
+}
+
+/* the competition, in the Arena's pixel type */
+.wing--arena .work__kicker {
+  font-family: 'Jersey 15', ui-monospace, monospace;
+  font-style: normal;
+  font-size: 19px;
+  line-height: 1;
+}
+
+.wing--arena .wing__swatch {
+  border-radius: 0;
+  box-shadow: 2px 2px 0 var(--a-ink);
+}
+
+:root[data-theme='dark'] .wing--arena .work__media,
+:root[data-theme='dark'] .work__num--arena,
+:root[data-theme='dark'] .wing--arena .wing__swatch {
+  --a-ink: #1731ad;
 }
 
 .work__text {
@@ -754,6 +830,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .work,
+  .work__flap,
+  .wing--arena .work__media img,
   .palette__box {
     transition-duration: 0.01s !important;
     transition-delay: 0s !important;

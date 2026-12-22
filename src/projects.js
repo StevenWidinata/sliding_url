@@ -7,7 +7,7 @@
 /** The two wings, each behind its own door in the foyer. `about` is the line under the name; `tint` is its colour. */
 export const WINGS = [
   { id: 'studio', name: 'Studio', about: 'Things I built', tint: '#c39a5c' },
-  { id: 'arena', name: 'Arena', about: 'Built for competitions', tint: '#9c4034' },
+  { id: 'arena', name: 'Arena', about: 'Built for competitions', tint: '#2346e8' },
 ]
 
 const works = [
