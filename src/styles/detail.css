@@ -1,15 +1,18 @@
-/* The viewing room: one work in a gilt frame with a white mat under a picture light (the frames
+/* The viewing room, on the hall's painted wall over its marble skirting: one work in a gilt frame with a white mat under a picture light (the frames
    from the hall walls), its label beside it written the way museums write them. */
 .detail {
   --frame: #b38a46;
   --frame-hi: #e2c07e;
   --frame-lo: #6e521f;
   --mat: #f7f4ec;
-  --lamp: rgba(255, 246, 225, 0.7);
+  --lamp: rgba(255, 246, 225, 0.34);
+  --wall: #587b78;
+  --on-wall: #f7f5ee;
+  --skirt: linear-gradient(180deg, #cfcabf 0 3px, #f3f0e8 3px 9px, #dcd8cd 9px 12px, #ece8df 12px);
   position: fixed;
   inset: 0;
   z-index: 30;
-  background: var(--bg);
+  background: var(--skirt) left bottom / 100% 44px no-repeat, var(--wall);
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.55s var(--ease), visibility 0s linear 0.55s;
@@ -17,7 +20,10 @@
 
 :root[data-theme='dark'] .detail {
   --mat: #e9e4d8;
-  --lamp: rgba(255, 228, 180, 0.09);
+  --lamp: rgba(255, 228, 180, 0.2);
+  --wall: #182d44;
+  --on-wall: #e9e6dd;
+  --skirt: linear-gradient(180deg, #46536a 0 3px, #6b7a93 3px 9px, #4c5a72 9px 12px, #5d6b83 12px);
 }
 
 .detail.is-open {
@@ -29,6 +35,10 @@
 .detail.is-closing {
   opacity: 0;
   transition: opacity 0.6s var(--ease) 0.1s;
+}
+
+.detail__bar :focus-visible {
+  outline: 2px solid var(--on-wall) !important;
 }
 
 .detail :focus-visible {
@@ -132,7 +142,7 @@
 .detail__count {
   margin-right: 8px;
   font-size: 13px;
-  color: var(--muted);
+  color: var(--on-wall);
   font-variant-numeric: tabular-nums;
 }
 
@@ -255,7 +265,7 @@
   font-family: var(--serif);
   font-style: italic;
   font-size: 15px;
-  color: var(--muted);
+  color: var(--on-wall);
   text-align: center;
   opacity: 0;
   transition: opacity 0.5s var(--ease);
@@ -313,7 +323,7 @@
   right: 0;
   margin: 0;
   text-align: center;
-  color: var(--ink);
+  color: #f7f5ee;
   opacity: 0;
   transform: translateY(6px);
   transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
@@ -323,7 +333,6 @@
 .detail__midcap span {
   display: block;
   font-size: 14px;
-  color: var(--muted);
 }
 
 .detail__midcap em {
@@ -340,6 +349,10 @@
 /* ---------- the label ---------- */
 .detail__info {
   container-type: inline-size;
+  padding: clamp(24px, 2.4vw, 40px);
+  border-radius: 4px;
+  background: var(--card);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 24px 36px -24px rgba(8, 18, 20, 0.7);
 }
 
 .detail__info > * {
@@ -553,7 +566,7 @@
     align-items: start;
     align-content: start;
     gap: 32px;
-    padding: 76px 20px 40px;
+    padding: 76px 20px 72px;
   }
 
   .detail__count,
