@@ -23,6 +23,11 @@
   background-color: transparent;
 }
 
+.intro.is-leaving:not(.has-scene) {
+  opacity: 0; /* no 3D walk to show: just clear the way */
+  transition: opacity 0.4s var(--ease);
+}
+
 .intro::before {
   content: '';
   position: absolute;
@@ -165,7 +170,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .intro *,
-  .intro::before {
+  .intro.is-leaving:not(.has-scene) {
+  opacity: 0; /* no 3D walk to show: just clear the way */
+  transition: opacity 0.4s var(--ease);
+}
+
+.intro::before {
     transition-duration: 0.01s !important;
   }
   .intro.is-leaving {
