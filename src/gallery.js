@@ -4,7 +4,8 @@
 import * as THREE from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { createPosterTextures, POSTER_ASPECT } from './posters.js'
-import { shade, shadowTexture, poolTexture, beamTexture, dotTexture, marbleTexture } from './materials.js'
+import { shade, shadowTexture, poolTexture, beamTexture, dotTexture } from './materials.js'
+import { createHall, SPRING } from './hall.js'
 import { createFoyer } from './foyer.js'
 import { UNREFLECTED } from './merge.js'
 import { createArchways } from './archways.js'
@@ -33,16 +34,14 @@ const FOYER_DEPTH = 10 // how far outside the door the visitor waits
 
 export const PALETTES = {
   light: {
-    bg: '#d8d0c4', wall: '#e8e1d6', floor: '#d9d1c4', ceiling: '#ddd5c9', sky: '#fffcf5',
-    brass: '#b8954f', mat: '#f4f0e8', bevel: '#e3dccf', panel: '#e1d9cc', groove: '#bdb2a1',
-    line: '#7fb2dc', guide: '#b8915a', base: '#b9ae9e',
-    tint: 0.26, shadow: 0.24, pool: 0.24, shaft: 0.09, dust: 0.14, floorOverlay: 0.86, fogNear: 16, fogFar: 72,
+    bg: '#c9d6d6', wall: '#6b908d', floor: '#dedad1', stone: '#f0ece3', props: '#ffffff', iron: '#49575a', sun: '#fff0d2',
+    brass: '#bd9648', mat: '#f6f3ec', bevel: '#e3dccf', panel: '#5c827f', groove: '#c3a058', guide: '#c39a4e',
+    tint: 0.03, shadow: 0.3, pool: 0.3, shaft: 0.05, dust: 0.16, floorOverlay: 0.78, patch: 0.34, day: 1, fogNear: 13, fogFar: 60,
   },
   dark: {
-    bg: '#0e0c0a', wall: '#3a342d', floor: '#26221d', ceiling: '#1a1714', sky: '#e8dcc8',
-    brass: '#a7834a', mat: '#d6cfc2', bevel: '#b8b0a2', panel: '#332e28', groove: '#191613',
-    line: '#a9d6ff', guide: '#d9b680', base: '#1f1b17',
-    tint: 0.24, shadow: 0.5, pool: 0.85, shaft: 0.32, dust: 0.7, floorOverlay: 0.72, fogNear: 7, fogFar: 38,
+    bg: '#0a1322', wall: '#1d3650', floor: '#5b6b82', stone: '#62718a', props: '#76839a', iron: '#0c121c', sun: '#8fb4f2',
+    brass: '#b58c46', mat: '#d9d3c7', bevel: '#b8b0a2', panel: '#1a3048', groove: '#8f6f38', guide: '#d9b680',
+    tint: 0.04, shadow: 0.5, pool: 0.75, shaft: 0.2, dust: 0.6, floorOverlay: 0.66, patch: 0.2, day: 0, fogNear: 9, fogFar: 44,
   },
 }
 
@@ -105,68 +104,31 @@ export function createGallery({ container, projects, works = projects, manager, 
   const beamMap = beamTexture()
 
   // ---------- hall ----------
-  const wallShade = (x, y) => {
-    const t = y / HALL_H
-    return t < 0.04 ? 0.8 + (t / 0.04) * 0.12 : t < 0.45 ? 0.92 + ((t - 0.04) / 0.41) * 0.08 : 1 - (t - 0.45) * 0.1
-  }
-  const wallMat = new THREE.MeshBasicMaterial({ vertexColors: true })
-  const innerWallGeo = new THREE.CylinderGeometry(RI, RI, HALL_H, 360, 6, true).translate(0, HALL_H / 2, 0)
-  scene.add(new THREE.Mesh(shade(innerWallGeo, wallShade), wallMat))
-
   const gap = (DOOR_W + 0.6) / RO // the outer wall leaves room for the doorway
-  const outerWallGeo = new THREE.CylinderGeometry(RO, RO, HALL_H, 360, 6, true, THETA_DOOR + gap / 2, TAU - gap)
-  outerWallGeo.translate(0, HALL_H / 2, 0)
-  const outerWallMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })
-  scene.add(new THREE.Mesh(shade(outerWallGeo, wallShade), outerWallMat))
-
-  const baseMat = new THREE.MeshBasicMaterial()
-  scene.add(new THREE.Mesh(new THREE.CylinderGeometry(RI + 0.015, RI + 0.015, 0.16, 360, 1, true).translate(0, 0.08, 0), baseMat))
-  const outerBaseMat = new THREE.MeshBasicMaterial({ side: THREE.BackSide })
-  const outerBaseGeo = new THREE.CylinderGeometry(RO - 0.015, RO - 0.015, 0.16, 360, 1, true, THETA_DOOR + gap / 2, TAU - gap)
-  scene.add(new THREE.Mesh(outerBaseGeo.translate(0, 0.08, 0), outerBaseMat))
-
-  const ceilGeo = shade(new THREE.RingGeometry(RI, RO, 360, 4), (x, y) => {
-    const r = Math.hypot(x, y)
-    return 1 - Math.abs(r - RC) / HALL_W * 0.18
-  })
-  const ceilMat = new THREE.MeshBasicMaterial({ vertexColors: true })
-  const ceiling = new THREE.Mesh(ceilGeo, ceilMat)
-  ceiling.rotation.x = Math.PI / 2
-  ceiling.position.y = HALL_H
-  scene.add(ceiling)
-
-  const skyMat = new THREE.MeshBasicMaterial()
-  const sky = new THREE.Mesh(new THREE.RingGeometry(RC - 0.45, RC + 0.45, 512, 1), skyMat)
-  sky.rotation.x = Math.PI / 2
-  sky.position.y = HALL_H - 0.01
-  scene.add(sky)
-  const lineMat = new THREE.MeshBasicMaterial()
-  for (const r of [RC - 1.35, RC + 1.35]) {
-    const l = new THREE.Mesh(new THREE.TorusGeometry(r, 0.013, 4, 720), lineMat)
-    l.rotation.x = Math.PI / 2
-    l.position.y = HALL_H - 0.03
-    scene.add(l)
-  }
+  const hall = createHall({ scene, RI, RO, slots: SLOTS, step: STEP, doorGap: gap, shadowMap })
 
   let reflector = null
   if (!lowPower) {
     reflector = new Reflector(new THREE.RingGeometry(RI, RO, 256, 1), {
       textureWidth: 1024,
       textureHeight: 1024,
+      multisample: 0,
       color: 0x8a8a8a,
     })
     reflector.rotation.x = -Math.PI / 2
     reflector.position.y = -0.002
     scene.add(reflector)
+    // the floor only shows a little of it, so every other frame is enough for the mirror
+    const mirror = reflector.onBeforeRender
+    let turn = 0
+    reflector.onBeforeRender = function (...args) {
+      if (turn++ % 2 === 0) mirror.apply(this, args)
+    }
   }
-  const floorGeo = shade(new THREE.RingGeometry(RI, RO, 360, 6), (x, y) => {
-    const d = Math.abs(Math.hypot(x, y) - RC) / (HALL_W / 2)
-    return 1 - d * d * 0.14
-  })
   const floorMat = new THREE.MeshBasicMaterial({
-    map: marbleTexture(), vertexColors: true, transparent: !!reflector, depthWrite: false,
+    map: hall.floorTexture(), vertexColors: true, transparent: !!reflector, depthWrite: false,
   })
-  const floor = new THREE.Mesh(floorGeo, floorMat)
+  const floor = new THREE.Mesh(hall.floorGeo, floorMat)
   floor.rotation.x = -Math.PI / 2
   scene.add(floor)
 
@@ -180,7 +142,7 @@ export function createGallery({ container, projects, works = projects, manager, 
   // brass details: a picture rail along both walls and an inlaid line in the floor beside them
   const brassMat = new THREE.MeshBasicMaterial()
   const brassBackMat = new THREE.MeshBasicMaterial({ side: THREE.BackSide })
-  const RAIL_Y = HALL_H - 1.1
+  const RAIL_Y = SPRING - 0.72
   scene.add(new THREE.Mesh(new THREE.CylinderGeometry(RI + 0.03, RI + 0.03, 0.05, 360, 1, true).translate(0, RAIL_Y, 0), brassMat))
   scene.add(
     new THREE.Mesh(
@@ -223,7 +185,7 @@ export function createGallery({ container, projects, works = projects, manager, 
   const bevelGeo = new THREE.PlaneGeometry(FRAME_W + 0.035, FRAME_H + 0.035)
   const posterGeo = new THREE.PlaneGeometry(FRAME_W, FRAME_H)
   const shadowGeo = new THREE.PlaneGeometry(OUT_W * 1.5, OUT_H * 1.75)
-  const poolGeo = new THREE.PlaneGeometry(OUT_W * 1.45, OUT_H * 2.6)
+  const poolGeo = new THREE.PlaneGeometry(OUT_W * 1.45, OUT_H * 1.7)
   // picture light: a brass bar on two arms, glowing underneath
   const LAMP_W = FRAME_W * 0.6
   const lampBarGeo = new THREE.CylinderGeometry(0.034, 0.034, LAMP_W, 16).rotateZ(Math.PI / 2)
@@ -231,12 +193,13 @@ export function createGallery({ container, projects, works = projects, manager, 
   const lampGlowGeo = new THREE.PlaneGeometry(LAMP_W * 0.94, 0.045)
   const PANEL_W = OUT_W + 1.5
   const PANEL_Y0 = 0.55
-  const PANEL_H = RAIL_Y - 0.3 - PANEL_Y0
+  const PANEL_H = RAIL_Y - 0.12 - PANEL_Y0
 
   const v1 = new THREE.Vector3()
   const v2 = new THREE.Vector3()
   const v3 = new THREE.Vector3()
   const slots = []
+  const hung = [] // per slot, what hangs there: only the stretch you can see round the curve is drawn
   const hitTargets = []
   for (let s = 0; s < SLOTS; s++) {
     const pi = s % N
@@ -246,6 +209,8 @@ export function createGallery({ container, projects, works = projects, manager, 
     const t = tangent(th, new THREE.Vector3())
     const face = n.clone().multiplyScalar(Math.cos(FRAME_YAW)).addScaledVector(t, -Math.sin(FRAME_YAW))
     const wallR = inner ? RI : RO
+    const parts = []
+    hung.push(parts)
 
     // the recessed panel this work hangs on
     for (const [grow, inset, front, back] of [[0.05, 0.006, grooveMat, grooveBackMat], [0, 0.012, wingPaint[projects[pi].wing].front, wingPaint[projects[pi].wing].back]]) {
@@ -253,7 +218,9 @@ export function createGallery({ container, projects, works = projects, manager, 
       const span = (PANEL_W + grow) / r
       const geo = new THREE.CylinderGeometry(r, r, PANEL_H + grow, 24, 1, true, th - span / 2, span)
       geo.translate(0, PANEL_Y0 + PANEL_H / 2, 0)
-      scene.add(new THREE.Mesh(geo, inner ? front : back))
+      const panel = new THREE.Mesh(geo, inner ? front : back)
+      scene.add(panel)
+      parts.push(panel)
     }
 
     // on the wall: soft shadow + the glow of the picture light
@@ -263,7 +230,7 @@ export function createGallery({ container, projects, works = projects, manager, 
     const shadow = new THREE.Mesh(shadowGeo, shadowMat)
     shadow.position.set(0.25, -0.18, 0)
     const pool = new THREE.Mesh(poolGeo, poolMat)
-    pool.position.set(0, FRAME_H * 0.55, 0.005)
+    pool.position.set(0, 0.1, 0.005)
     wall.add(shadow, pool)
     scene.add(wall)
 
@@ -301,6 +268,7 @@ export function createGallery({ container, projects, works = projects, manager, 
       m.userData.slot = s
       hitTargets.push(m)
     }
+    parts.push(wall, g)
     slots.push({ s, pi, inner, group: g, art, poster, face, hover: 0 })
   }
 
@@ -331,7 +299,7 @@ export function createGallery({ container, projects, works = projects, manager, 
   for (let s = 0; s < SLOTS; s++) {
     const th = (s + 0.5) * STEP
     const m = new THREE.MeshBasicMaterial({
-      color: 0xffe6c0, map: beamMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      color: 0xffffff, map: beamMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     })
     const p = new THREE.Mesh(shaftGeo, m)
     onRing(RC, th, HALL_H * 0.5, p.position)
@@ -363,16 +331,23 @@ export function createGallery({ container, projects, works = projects, manager, 
   door.lookAt(v1.copy(doorAt).add(radial(THETA_DOOR, v2)))
   scene.add(door)
   door.updateMatrixWorld(true)
-  const jambMat = new THREE.MeshBasicMaterial()
-  const jamb = new THREE.BoxGeometry(0.42, DOOR_H, 1.1)
-  for (const x of [-1, 1]) {
-    const j = new THREE.Mesh(jamb, jambMat)
-    j.position.set(x * (DOOR_W / 2 + 0.21), DOOR_H / 2, 0.19)
-    door.add(j)
+  // a marble doorcase, a stone threshold over the thickness of the wall, and the wall above it
+  const overdoorMat = new THREE.MeshBasicMaterial()
+  const doorcase = (w, h, d, x, y, z, lo = 0.86, hi = 1) => {
+    const m = new THREE.Mesh(shade(new THREE.BoxGeometry(w, h, d, 1, 4, 1), (px, py, pz) => (pz > -d / 2 + 0.001 ? 0.84 : 1) * (lo + (hi - lo) * clamp01(py / h + 0.5))), hall.stone)
+    m.position.set(x, y, z)
+    door.add(m)
   }
-  const lintel = new THREE.Mesh(new THREE.BoxGeometry(DOOR_W + 0.9, HALL_H - DOOR_H + 0.1, 1.1), jambMat)
-  lintel.position.set(0, DOOR_H + (HALL_H - DOOR_H) / 2, 0.19)
-  door.add(lintel)
+  for (const s of [-1, 1]) {
+    doorcase(0.42, DOOR_H, 0.9, s * (DOOR_W / 2 + 0.21), DOOR_H / 2, 0.29)
+    doorcase(0.5, 0.42, 0.16, s * (DOOR_W / 2 + 0.21), 0.21, -0.18)
+  }
+  doorcase(DOOR_W + 0.84, 0.4, 0.9, 0, DOOR_H + 0.2, 0.29, 0.94)
+  doorcase(DOOR_W + 1.24, 0.12, 0.42, 0, DOOR_H + 0.46, -0.03, 0.9, 1.04)
+  doorcase(DOOR_W + 0.84, 0.03, 1.16, 0, -0.002, 0.2, 0.8, 0.9)
+  const overdoor = new THREE.Mesh(new THREE.BoxGeometry(DOOR_W + 0.9, SPRING - DOOR_H - 0.3, 0.7), overdoorMat)
+  overdoor.position.set(0, (SPRING + DOOR_H + 0.3) / 2, 0.3)
+  door.add(overdoor)
 
   // posters for works that don't hang in the hall, made only when a door shows one
   const extraPosters = new Map()
@@ -397,8 +372,8 @@ export function createGallery({ container, projects, works = projects, manager, 
   document.body.appendChild(tipEl)
 
   // ---------- theme (cross-fades between palettes) ----------
-  const COLOR_KEYS = ['bg', 'wall', 'floor', 'ceiling', 'sky', 'line', 'guide', 'base', 'brass', 'mat', 'bevel', 'panel', 'groove']
-  const NUM_KEYS = ['tint', 'shadow', 'pool', 'shaft', 'dust', 'floorOverlay', 'fogNear', 'fogFar']
+  const COLOR_KEYS = ['bg', 'wall', 'floor', 'stone', 'props', 'iron', 'sun', 'guide', 'brass', 'mat', 'bevel', 'panel', 'groove']
+  const NUM_KEYS = ['tint', 'shadow', 'pool', 'shaft', 'dust', 'floorOverlay', 'patch', 'day', 'fogNear', 'fogFar']
   const cur = { c: {}, n: {} }
   COLOR_KEYS.forEach((k) => (cur.c[k] = new THREE.Color(PALETTES.light[k])))
   NUM_KEYS.forEach((k) => (cur.n[k] = PALETTES.light[k]))
@@ -410,12 +385,9 @@ export function createGallery({ container, projects, works = projects, manager, 
     scene.fog.color.copy(c.bg)
     scene.fog.near = n.fogNear
     scene.fog.far = n.fogFar
-    wallMat.color.copy(c.wall)
-    outerWallMat.color.copy(c.wall)
-    jambMat.color.copy(c.wall).multiplyScalar(0.9)
-    baseMat.color.copy(c.base)
-    outerBaseMat.color.copy(c.base)
-    ceilMat.color.copy(c.ceiling)
+    hall.setPalette(c, n)
+    overdoorMat.color.copy(c.wall).multiplyScalar(0.97)
+    for (const p of shafts) p.material.color.copy(c.sun)
     floorMat.color.copy(c.floor)
     floorMat.opacity = n.floorOverlay
     goldMat.color.copy(c.brass)
@@ -430,8 +402,6 @@ export function createGallery({ container, projects, works = projects, manager, 
     archways.setColors(c.wall, c.brass)
     grooveMat.color.copy(c.groove)
     grooveBackMat.color.copy(c.groove)
-    skyMat.color.copy(c.sky)
-    lineMat.color.copy(c.line)
     guideMat.color.copy(c.guide)
     shadowMat.opacity = n.shadow
     poolMat.opacity = n.pool
@@ -748,7 +718,10 @@ export function createGallery({ container, projects, works = projects, manager, 
       if (ball.getSize(mid).length() < 14 && ball.getCenter(mid).sub(doorAt).setY(0).length() > 11) behindWall.push(o)
     }
   }
-  let wasOutside = false
+  let wasOutside = null
+  let culledAt = -1
+  const VISIBLE = 6 // works further round than this are hidden by the inner wall
+  const hungSet = new Set(hung.flat())
 
   // ---------- loop ----------
   const clock = new THREE.Clock()
@@ -792,15 +765,22 @@ export function createGallery({ container, projects, works = projects, manager, 
     }
     stepTheme(rawDt)
     foyer.update(rawDt, intro.u < 1)
+    if (!reducedMotion) hall.setTime(time)
     // from outside, the hall's own mirrored floor is a sliver through the door: not worth drawing the scene again for
     const outside = intro.u === 0
-    if (outside !== wasOutside) {
+    if (outside !== wasOutside || centerSlot !== culledAt) {
       wasOutside = outside
+      culledAt = centerSlot
+      hung.forEach((parts, s) => {
+        const d = mod(s - centerSlot, SLOTS)
+        for (const o of parts) o.visible = Math.min(d, SLOTS - d) <= VISIBLE
+      })
       if (reflector) {
         reflector.visible = !outside
         floorMat.opacity = outside ? 1 : cur.n.floorOverlay
       }
-      for (const o of behindWall) o.visible = !outside
+      if (outside) for (const o of behindWall) o.visible = false
+      else for (const o of behindWall) if (!hungSet.has(o)) o.visible = true
     }
     if (intro.playing && intro.u < 1) intro.u = Math.min(1, intro.u + rawDt / intro.dur)
 
