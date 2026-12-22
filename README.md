@@ -1,6 +1,6 @@
 # sliding_url — Steven Widinata, Collected Works
 
-![The foyer: the Studio's doorway, the Arena's door on the right, and on the left a marble statue carrying a TV in front of a window onto a moonlit sea](docs/foyer.jpg)
+![The foyer: the Studio's doorway, the Arena's cobalt pixel door on the right, and on the left a marble statue carrying a TV in front of a window onto a moonlit sea](docs/foyer.jpg)
 
 ![The Arena: the word written in thick 3D letters with a rocket circling it, three pixel folders floating over a small planet with a cat and a dog in space helmets](docs/arena.jpg)
 
@@ -10,7 +10,7 @@ A 3D museum that doubles as a directory of all my projects. Walk through a doorw
 
 - **Doorway entrance**: a museum at night. A tall arched window looks out on a moonlit sea, the roof is glass, and real lights (the moon, two chandeliers, the television) light deep blue plaster, veined marble and a polished chequered floor. Brass letters name the show above a classical doorway; through it you see No. 01, and Enter walks you into the Studio. Move the pointer and you lean, so the window and the statue slide past each other. On a phone the view looks around by itself.
 - **The statue**: a 3D scan of Harriet Hosmer's *Zenobia in Chains* carries an old television on her head, and around the pedestal turns a carousel of every work in small brass frames. The frame passing the front is the one on the TV, which plays that work's recording, flicks to static between channels and tints the light around it with the picture's colour. Point at a frame and the carousel stops, the TV tunes to it and a label names it; click a frame (or the TV) to walk straight to that work, in the hall or on the Arena's desktop.
-- **The Arena's door**: to the right, a steel-framed alcove under a lit red sign, with a desk and a monitor showing the Arena. Picking it walks you in and sits you down until the screen fills the view, then the real desktop takes over.
+- **The Arena's door**: to the right, an opening onto the Arena's cobalt sky in a cream frame with stepped pixel corners, under a lit pixel sign. Inside, a pixel mural (a rocket, a satellite, a UFO) over a cream desk with a pixel cat, a trophy and a monitor showing the Arena. Picking it walks you in and sits you down until the screen fills the view, then the real desktop takes over.
 - **Curved museum hall** (Three.js): a ring-shaped hall with no end. Works hang zig-zag on recessed panels on the inner and outer walls, each in a slim gold frame with a white mat under a brass picture light, with a skylight, light beams, drifting dust, a brass picture rail, and brass inlays and a guide light in a polished marble floor. Scroll, swipe up, drag or use ↑ ↓ to walk; you stop softly at each work, and phones lean toward it.
 - **Two wings, two doors**: the main door opens on the **Studio**, the hall of everything I built. The side door opens on the **Arena**, the works built for competitions.
 - **The hall**: a ring-shaped picture gallery under a glass vault, with marble ribs, a diamond marble floor, and olive trees, benches and urns between the works. Clouds pass over it in the light theme and stars in the dark one. A project page hangs its work on the same painted wall.
@@ -20,7 +20,7 @@ A 3D museum that doubles as a directory of all my projects. Walk through a doorw
 - **Brass nameplates** under every work: the name engraved, its number and a live status dot, with a glint that moves as you walk past.
 - **Living artworks**: the current work plays a short muted loop of the real site.
 - **Live status** from `/api/status`, which pings every site server-side (retries once, cached 60 s).
-- **Index**: a visitor's map of the hall showing every frame and where you're standing; click a number to walk there. The map tips toward the pointer, and the work you hover (or the one you're standing at) hangs framed in the middle of the ring. Beside it, every work grouped by room: Studio works in small gilt frames with brass number plates, Arena works on the beige plastic of its computer, each leaning toward the pointer, with GitHub links. It's also the whole site when WebGL isn't available.
+- **Index**: a visitor's map of the hall showing every frame and where you're standing; click a number to walk there. The map tips toward the pointer, and the work you hover (or the one you're standing at) hangs framed in the middle of the ring. Beside it, every work grouped by room: Studio works in small gilt frames with brass number plates, Arena works sticking out of pixel folders in their competition's colour on a patch of the Arena's sky, each leaning toward the pointer, with GitHub links. It's also the whole site when WebGL isn't available.
 - **Ctrl/⌘+K search**.
 - **Day / night** themes (remembered; `T` toggles).
 - **Generative soundtrack**: original ambient music synthesised live with the Web Audio API, so there's no copyright to worry about (`M` mutes).
