@@ -1,36 +1,34 @@
-// The Arena: the competition wing, laid out as a retro lab computer instead of a hall. Each
-// competition is a manila folder on the desktop; inside it, each project built for it is a file.
-// Opening a file plays a loop of the live site beside the project, the competition it was made
-// for, and links to the site and the code.
-// It's meant to be played with: the screen powers on, folder flaps lift under the pointer and
-// flip open, files fly out, windows grow out of what opened them, lean toward the pointer, swing
-// while dragged and fold back when closed. The Arena menu on the taskbar lists every project.
+// The Arena: the competition wing, laid out as the desktop of a computer with the gravity switched
+// off (see arenaSky.js). Each competition is a pixel folder floating in the sky; opening it opens the
+// project built for it: a loop of the live site beside the competition and links to the site and code.
+// It's meant to be played with: folders lift their flaps under the pointer, everything that floats can
+// be thrown, windows grow out of what opened them, lean toward the pointer, swing while dragged and
+// fold back when closed. The Arena menu lists every project. Without WebGL the folders are drawn flat.
 import { posterSrc, videoSrc } from './posters.js'
 import { statusInfo, statusDot } from './status.js'
 import { GITHUB_ICON, repoInfo } from './github.js'
+import { createArenaSky } from './arenaSky.js'
+import { WORD, layout, paintFolder, strokePath, toneOf } from './arenaArt.js'
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 
 const ICONS = {
-  close: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4h2v2H4zM6 6h2v2H6zM8 8h2v2H8zM10 10h2v2h-2zM10 4h2v2h-2zM4 10h2v2H4z"/></svg>',
+  close: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>',
   min: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10h8v2H4z"/></svg>',
-  folder: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h6l1 2h7v9H1z" fill="#c3a874"/><path d="M1 6h14v8H1z" fill="#dcc493"/><path d="M1 3h6l1 2h7v9H1zM1 6h14" fill="none" stroke="#2a2622"/></svg>',
-  file: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3z" fill="#f3f0ea" stroke="#2a2622"/><path d="M10 1v3h3" fill="none" stroke="#2a2622"/><path d="M5 7h6M5 9h6M5 11h4" stroke="#8f897d"/></svg>',
-  arena: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12v9H2z" fill="#3a434c" stroke="#2a2622"/><path d="M4 4h3v2H4z" fill="#dcc493"/><path d="M5 13h6v1H5zM7 11h2v2H7z" fill="#2a2622"/></svg>',
+  folder: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2h6v2h8v10H1z" fill="var(--tone-back)"/><path d="M1 7h14v7H1z" fill="var(--tone)"/></svg>',
+  arena: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z" fill="currentColor"/></svg>',
   pause: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg>',
   play: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h2v12H4zM6 4h2v8H6zM8 6h2v4H8zM10 7h2v2h-2z"/></svg>',
 }
 
-/** A manila folder with the first file's screenshot sticking out of it; the flap opens in 3D. */
-const folderIcon = (c) => `<span class="fold" aria-hidden="true">
-  <span class="fold__back"></span>
-  <img class="fold__paper" src="${posterSrc(c.works[0])}" alt="" width="56" height="35" decoding="async" />
-  <span class="fold__front"></span>
-</span>`
+const toneVars = (i) => {
+  const t = toneOf(i)
+  return `--tone:${t.front};--tone-back:${t.back};--tone-hi:${t.hi};--tone-ink:${t.ink}`
+}
 
-export function createArena({ competitions, reducedMotion, sound = () => {}, onClose = () => {} }) {
+export function createArena({ competitions, reducedMotion, lowPower = false, sound = () => {}, onOpen = () => {}, onClose = () => {} }) {
   const works = competitions.flatMap((c) => c.works)
   const folderOf = (slug) => competitions.findIndex((c) => c.works.some((p) => p.slug === slug))
   const phone = matchMedia('(max-width: 720px)')
@@ -48,30 +46,31 @@ export function createArena({ competitions, reducedMotion, sound = () => {}, onC
     <h2 class="sr-only" id="arena-title">The Arena: projects built for competitions</h2>
     <div class="arena__screen">
       <div class="arena__desk">
-        <p class="arena__mark" aria-hidden="true">Arena</p>
-        <p class="arena__note">Built for competitions. Each folder is a competition, and the files inside are what I built for it.</p>
+        <div class="arena__hero">
+          <p class="arena__lede">What I built to win something</p>
+          <p class="arena__note">Open a folder to see the project. Everything else that floats, you can throw.</p>
+        </div>
         <ul class="arena__icons" aria-label="Competitions">
           ${competitions
             .map(
-              (c, i) => `<li><button class="arena__icon" type="button" data-folder="${i}" tabindex="${i ? -1 : 0}" aria-label="${esc(c.name)}, ${count(c.works.length, 'project')}">
-                ${folderIcon(c)}
-                <span class="arena__label" translate="no">${esc(c.name)}</span>
+              (c, i) => `<li><button class="arena__icon" type="button" data-folder="${i}" tabindex="${i ? -1 : 0}" style="${toneVars(i)}" aria-label="${esc(c.name)}, ${esc(c.works.map((p) => p.title).join(', '))}">
+                <span class="arena__label"><strong translate="no">${esc(c.name)}</strong><span translate="no">${c.works.length === 1 ? esc(c.works[0].title) : count(c.works.length, 'project')}</span></span>
               </button></li>`,
             )
             .join('')}
         </ul>
+        <div class="arena__tag" aria-hidden="true" hidden><b></b><i></i><i></i><i></i><i></i></div>
         <div class="arena__windows"></div>
       </div>
       <div class="menu" id="arena-menu" role="menu" aria-label="Arena" hidden>
-        <p class="menu__head" aria-hidden="true">Arena</p>
         ${competitions
           .map(
-            (c) => `<div class="menu__group" role="group" aria-label="${esc(c.name)}">
+            (c, i) => `<div class="menu__group" role="group" aria-label="${esc(c.name)}" style="${toneVars(i)}">
               <p class="menu__label" aria-hidden="true">${esc(c.name)}</p>
               ${c.works
                 .map(
                   (p) => `<button class="menu__item" type="button" role="menuitem" data-file="${p.slug}" tabindex="-1">
-                    <img src="${posterSrc(p)}" alt="" width="40" height="25" loading="lazy" decoding="async" /><span translate="no">${esc(p.title)}</span>
+                    <img src="${posterSrc(p)}" alt="" width="48" height="30" loading="lazy" decoding="async" /><span translate="no">${esc(p.title)}</span>
                   </button>`,
                 )
                 .join('')}
@@ -82,12 +81,12 @@ export function createArena({ competitions, reducedMotion, sound = () => {}, onC
         <button class="menu__item" type="button" role="menuitem" data-desk tabindex="-1"><span>Show the desktop</span></button>
         <button class="menu__item" type="button" role="menuitem" data-leave tabindex="-1"><span>Back to the Studio</span></button>
       </div>
-      <footer class="arena__task">
-        <button class="task__btn task__start" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="arena-menu">${ICONS.arena}<span>Arena</span></button>
+      <header class="arena__task">
+        <button class="task__btn task__start" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="arena-menu">${ICONS.arena}<span>arena</span></button>
         <ul class="task__wins" aria-label="Open windows"></ul>
         <time class="task__clock"></time>
         <button class="task__btn task__leave" type="button" data-leave>Back to the Studio <kbd>Esc</kbd></button>
-      </footer>
+      </header>
     </div>
   `
   document.body.appendChild(root)
@@ -100,6 +99,77 @@ export function createArena({ competitions, reducedMotion, sound = () => {}, onC
   const start = $('.task__start')
   const icons = [...root.querySelectorAll('.arena__icon')]
   const menuItems = [...menu.querySelectorAll('.menu__item')]
+  $('.arena__screen').prepend($('.arena__task'), menu) // the bar is on top, and first for the keyboard too
+
+  // ---------- the sky ----------
+  const tag = $('.arena__tag')
+  const hero = $('.arena__hero')
+  /** Put a folder's button (and its name) over the folder. */
+  function placeIcon(i, x, y, px, shown = 1) {
+    const el = icons[i]
+    el.style.setProperty('--px', `${px.toFixed(3)}px`)
+    el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`
+    el.style.setProperty('--shown', shown.toFixed(2))
+  }
+  const placeText = (L) => (hero.style.top = `${Math.round(L.text)}px`)
+  let sky // made on the first visit; null when WebGL isn't available
+  function makeSky() {
+    sky = createArenaSky({
+      host: desk, folders: competitions, tag, reducedMotion, lowPower, sound,
+      onPlace: placeIcon,
+      onLayout: placeText,
+    })
+    if (!sky) flatDesk()
+  }
+  /** The same desk drawn flat. */
+  function flatDesk() {
+    desk.classList.add('is-flat')
+    $('.arena__note').textContent = 'Open a folder to see the project.' // nothing to throw here
+    hero.insertAdjacentHTML(
+      'beforebegin',
+      `<svg class="arena__word" viewBox="${-WORD.stroke / 2} ${-WORD.stroke / 2} ${WORD.w + WORD.stroke} ${WORD.h + WORD.stroke}" aria-hidden="true">${WORD.strokes.map((p) => `<path d="${strokePath(p)}"/>`).join('')}</svg>`,
+    )
+    const svg = $('.arena__word')
+    icons.forEach((el, i) => {
+      const cv = document.createElement('canvas')
+      cv.width = 36 * 6
+      cv.height = 30 * 6
+      const img = new Image()
+      const draw = () => paintFolder(cv.getContext('2d'), toneOf(i), 0, 0, 6, img)
+      img.onload = draw
+      img.src = posterSrc(competitions[i].works[0])
+      draw()
+      el.prepend(cv)
+    })
+    const place = () => {
+      const L = layout(desk.clientWidth, desk.clientHeight, icons.length)
+      Object.assign(svg.style, { width: `${L.word.w}px`, left: `${L.word.x - L.word.w / 2}px`, top: `${L.word.y - L.word.h / 2}px` })
+      placeText(L)
+      L.folders.forEach((f, i) => placeIcon(i, f.x, f.y, L.px))
+    }
+    new ResizeObserver(place).observe(desk)
+  }
+  /** Folders stand open while a window of theirs is on the desk. */
+  function syncFolders() {
+    competitions.forEach((c, i) => sky?.setOpen(i, wins.has(`folder-${i}`) || c.works.some((p) => wins.has(`file-${p.slug}`))))
+  }
+
+  // a folder is a button first (click, Enter), but it can also be dragged and thrown
+  let thrown = false
+  icons.forEach((el, i) => {
+    el.addEventListener('pointerdown', (e) => {
+      thrown = false
+      if (e.button === 0) sky?.holdFolder(i, e, el, (moved) => (thrown = moved))
+    })
+    el.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return
+      const r = el.getBoundingClientRect()
+      sky?.hover(i, true, ((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1)
+    })
+    el.addEventListener('pointerleave', () => sky?.hover(i, false))
+    el.addEventListener('focus', () => el.matches(':focus-visible') && sky?.hover(i, true))
+    el.addEventListener('blur', () => sky?.hover(i, false))
+  })
 
   let isOpen = false
   let sites
@@ -150,6 +220,7 @@ export function createArena({ competitions, reducedMotion, sound = () => {}, onC
       w.task.classList.toggle('is-min', w.min)
     }
     syncHash()
+    syncFolders()
   }
 
   function raise(w) {
@@ -158,7 +229,7 @@ export function createArena({ competitions, reducedMotion, sound = () => {}, onC
   }
 
   function place(w, x, y) {
-    const d = desk.getBoundingClientRect()
+    const d = layer.getBoundingClientRect()
     // keep the title bar on the desk so a window can always be dragged back
     w.x = clamp(x, Math.min(0, d.width - w.el.offsetWidth), Math.max(0, d.width - 120))
     w.y = clamp(y, 0, Math.max(0, d.height - 48))
@@ -170,7 +241,7 @@ export function createArena({ competitions, reducedMotion, sound = () => {}, onC
     if (!from || !document.body.contains(from) || !from.offsetParent) return (w.el.style.transformOrigin = '50% 0')
     // measured without the window's own transforms: the desk's corner, plus where the window sits on it
     const a = from.getBoundingClientRect()
-    const d = desk.getBoundingClientRect()
+    const d = layer.getBoundingClientRect()
     const left = d.left + w.el.offsetLeft + (phone.matches ? 0 : w.x)
     const top = d.top + w.el.offsetTop + (phone.matches ? 0 : w.y)
     w.el.style.transformOrigin = `${a.left + a.width / 2 - left}px ${a.top + a.height / 2 - top}px`
@@ -185,7 +256,7 @@ export function createArena({ competitions, reducedMotion, sound = () => {}, onC
 
   /** A window that opens low on the desk gets shorter, so its bottom never hides under the taskbar. */
   function fit(w) {
-    w.el.style.maxHeight = phone.matches ? '' : `${Math.max(240, desk.clientHeight - w.y - 16)}px`
+    w.el.style.maxHeight = phone.matches ? '' : `${Math.max(240, layer.clientHeight - w.y - 24)}px`
   }
 
   function tilt(el, x = 0, y = 0) {
@@ -211,15 +282,8 @@ export function createArena({ competitions, reducedMotion, sound = () => {}, onC
     target.focus({ preventScroll: true })
   }
 
-  /** A folder icon flips its flap open for a moment as it opens. */
-  function flip(icon) {
-    if (!icon?.classList.contains('arena__icon')) return
-    icon.classList.add('is-opening')
-    setTimeout(() => icon.classList.remove('is-opening'), 420)
-  }
-
   /** Open (or bring back) a window; `body` fills it, `path` is its place on the desk. */
-  function openWindow(key, { kind, label, path, body, opener, at }) {
+  function openWindow(key, { kind, tone, label, path, body, opener, at }) {
     const had = wins.get(key)
     if (had) {
       if (had.min) restore(had)
@@ -233,9 +297,10 @@ export function createArena({ competitions, reducedMotion, sound = () => {}, onC
     el.setAttribute('role', 'dialog')
     el.setAttribute('aria-labelledby', `${id}-title`)
     el.dataset.key = key
+    el.style.cssText = toneVars(tone)
     el.innerHTML = `
       <div class="win__bar">
-        <span class="win__glyph">${kind === 'folder' ? ICONS.folder : ICONS.file}</span>
+        <span class="win__glyph">${ICONS.folder}</span>
         <p class="win__path" id="${id}-title">${path}</p>
         <button class="win__btn win__min" type="button" aria-label="Minimise ${esc(label)}">${ICONS.min}</button>
         <button class="win__btn win__close" type="button" aria-label="Close ${esc(label)}">${ICONS.close}</button>
@@ -243,13 +308,14 @@ export function createArena({ competitions, reducedMotion, sound = () => {}, onC
       <div class="win__body">${body}</div>
     `
     const task = document.createElement('li')
-    task.innerHTML = `<button class="task__btn task__win" type="button" data-task="${esc(key)}">${kind === 'folder' ? ICONS.folder : ICONS.file}<span translate="no">${esc(label)}</span></button>`
+    task.style.cssText = toneVars(tone)
+    task.innerHTML = `<button class="task__btn task__win" type="button" data-task="${esc(key)}">${ICONS.folder}<span translate="no">${esc(label)}</span></button>`
     tasks.appendChild(task)
     layer.appendChild(el)
     const w = { el, task, opener, x: 0, y: 0, min: false, held: false, video: el.querySelector('video') }
     wins.set(key, w)
-    const d = desk.getBoundingClientRect()
-    const step = (opened++ % 6) * 28
+    const d = layer.getBoundingClientRect()
+    const step = phone.matches ? 0 : (opened++ % 6) * 28
     const base = at(d, { width: el.offsetWidth, height: el.offsetHeight })
     place(w, base.x + step, base.y + step)
     fit(w)
@@ -308,13 +374,14 @@ export function createArena({ competitions, reducedMotion, sound = () => {}, onC
   // ---------- folders and files ----------
   function openFolder(fi, opener) {
     const c = competitions[fi]
-    flip(opener)
+    if (c.works.length === 1) return openFile(c.works[0].slug, opener) // nothing to choose from
     return openWindow(`folder-${fi}`, {
       kind: 'folder',
+      tone: fi,
       label: c.name,
       opener,
-      path: `<span>Arena</span><span class="win__sep" aria-hidden="true">/</span><strong translate="no">${esc(c.name)}</strong>`,
-      at: () => ({ x: phone.matches ? 0 : 168, y: phone.matches ? 0 : 24 }),
+      path: `<span class="win__root">arena</span><span class="win__sep" aria-hidden="true">/</span><strong translate="no">${esc(c.name)}</strong>`,
+      at: (d, r) => (phone.matches ? { x: 0, y: 0 } : { x: (d.width - r.width) / 2, y: (d.height - r.height) / 2 }),
       body: `<p class="win__status">${count(c.works.length, 'file')}</p>
         <ul class="files">${c.works
           .map(
@@ -336,12 +403,13 @@ export function createArena({ competitions, reducedMotion, sound = () => {}, onC
     const vid = p.url && playVideo ? videoSrc(p) : null
     return openWindow(`file-${slug}`, {
       kind: 'file',
+      tone: fi,
       label: p.title,
       opener,
-      path: `<span>Arena</span><span class="win__sep" aria-hidden="true">/</span><button class="win__crumb" type="button" data-folder="${fi}" translate="no">${esc(p.competition)}</button><span class="win__sep" aria-hidden="true">/</span><strong translate="no">${esc(p.title)}</strong>`,
-      at: (d, r) => (phone.matches ? { x: 0, y: 0 } : { x: Math.max(24, Math.min(d.width * 0.4, d.width - r.width - 32)), y: 40 }),
+      path: `<span class="win__root">arena</span><span class="win__sep" aria-hidden="true">/</span>${competitions[fi].works.length > 1 ? `<button class="win__crumb" type="button" data-folder="${fi}" translate="no">${esc(p.competition)}</button>` : `<span translate="no">${esc(p.competition)}</span>`}<span class="win__sep" aria-hidden="true">/</span><strong translate="no">${esc(p.title)}</strong>`,
+      at: (d, r) => (phone.matches ? { x: 0, y: 0 } : { x: (d.width - r.width) / 2, y: Math.max(16, (d.height - r.height) / 2 - 12) }),
       body: `
-        <div class="sheet__screen">
+        <div class="sheet__side"><div class="sheet__screen">
           ${
             vid
               ? `<video src="${vid}" poster="${posterSrc(p)}" width="1280" height="800" muted loop playsinline preload="metadata" aria-label="${esc(p.title)}, a recording of the live site"></video>
@@ -349,13 +417,13 @@ export function createArena({ competitions, reducedMotion, sound = () => {}, onC
               : `<img src="${posterSrc(p)}" alt="${esc(p.title)}, the live site" width="1280" height="800" decoding="async" />`
           }
         </div>
+        <dl class="sheet__facts">
+            <div><dt>Competition</dt><dd translate="no">${esc(p.competition)}</dd></div>
+            <div><dt>Site</dt><dd class="sheet__status" data-status="${p.slug}"></dd></div>
+          </dl></div>
         <div class="sheet__text">
           <h3 class="sheet__title" translate="no">${esc(p.title)}</h3>
           <p class="sheet__kicker">${esc(p.kicker)}</p>
-          <dl class="sheet__facts">
-            <div><dt>Competition</dt><dd translate="no">${esc(p.competition)}</dd></div>
-            <div><dt>Site</dt><dd class="sheet__status" data-status="${p.slug}"></dd></div>
-          </dl>
           <p class="sheet__desc">${esc(p.description)}</p>
           <p class="sheet__tech">${p.tech.map((t) => `<span>${esc(t)}</span>`).join('')}</p>
           <p class="sheet__actions">
@@ -386,9 +454,12 @@ export function createArena({ competitions, reducedMotion, sound = () => {}, onC
       clockTimer = setInterval(tick, 15000)
       root.getBoundingClientRect()
       root.classList.add('is-open')
+      if (sky === undefined) makeSky()
+      sky?.start()
+      onOpen()
       if (!reducedMotion) {
         root.classList.add('is-booting')
-        setTimeout(() => root.classList.remove('is-booting'), 900)
+        setTimeout(() => root.classList.remove('is-booting'), 2000)
       }
       sound('boot')
       syncHash()
@@ -396,12 +467,11 @@ export function createArena({ competitions, reducedMotion, sound = () => {}, onC
     const fi = slug ? folderOf(slug) : -1
     const go = () => {
       if (fi >= 0) {
-        const folder = openFolder(fi, icons[fi])
-        openFile(slug, folder.el.querySelector(`[data-file="${slug}"]`))
+        openFile(slug, icons[fi])
       } else if (first) icons[0].focus({ preventScroll: true })
     }
-    // let the screen finish powering on before windows open on it
-    if (first && !reducedMotion) setTimeout(() => isOpen && go(), 520)
+    // let the folders arrive before a window opens out of one
+    if (first && !reducedMotion) setTimeout(() => isOpen && go(), fi >= 0 ? 1500 : 520)
     else go()
   }
 
@@ -420,8 +490,13 @@ export function createArena({ competitions, reducedMotion, sound = () => {}, onC
       wins.delete(key)
     }
     opened = 0
+    syncFolders()
     if (location.hash.startsWith('#arena')) history.replaceState(null, '', location.pathname)
-    setTimeout(() => !isOpen && (root.hidden = true), reducedMotion ? 0 : 450)
+    setTimeout(() => {
+      if (isOpen) return
+      root.hidden = true
+      sky?.stop()
+    }, reducedMotion ? 0 : 450)
     if (lastFocus && document.body.contains(lastFocus)) lastFocus.focus?.({ preventScroll: true })
     onClose()
   }
@@ -438,6 +513,7 @@ export function createArena({ competitions, reducedMotion, sound = () => {}, onC
       return
     }
     const folder = e.target.closest('[data-folder]')
+    if (folder && thrown && icons.includes(folder)) return (thrown = false) // that was a throw, not a click
     if (folder) return openFolder(+folder.dataset.folder, folder)
     const file = e.target.closest('[data-file]')
     if (file) return openFile(file.dataset.file, fromMenu ? start : file)

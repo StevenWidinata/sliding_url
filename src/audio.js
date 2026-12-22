@@ -236,7 +236,8 @@ export function createAudio() {
       o.stop(t + 0.1)
     },
     /**
-     * Little computer sounds for the Arena's desktop: 'click', 'open', 'close', 'min', 'boot'.
+     * Little computer sounds for the Arena's desktop: 'click', 'open', 'close', 'min', 'boot',
+     * and for what floats there: 'grab', 'drop', 'bump', 'pet'.
      * Square-wave blips, kept quiet; silent when muted like everything else.
      */
     blip(kind = 'click') {
@@ -248,6 +249,10 @@ export function createAudio() {
         close: [[880, 0, 0.05], [550, 0.05, 0.07]],
         min: [[740, 0, 0.04], [520, 0.04, 0.05]],
         boot: [[220, 0, 0.12], [330, 0.1, 0.12], [440, 0.2, 0.12], [660, 0.3, 0.2]],
+        grab: [[420, 0, 0.05]],
+        drop: [[260, 0, 0.06]],
+        bump: [[150, 0, 0.05]],
+        pet: [[620, 0, 0.06], [900, 0.07, 0.09]],
       }[kind]
       if (!notes) return
       for (const [hz, at, len] of notes) {

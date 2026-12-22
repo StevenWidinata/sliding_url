@@ -5,89 +5,10 @@
 import * as THREE from 'three'
 import { canvasTexture, shade } from './materials.js'
 import { posterSrc } from './posters.js'
+import { drawStill } from './arenaArt.js'
 
-const SCREEN_OFF = '#101316' // the walk ends on a dark screen, which the Arena then powers on
+const SCREEN_OFF = '#0b1140' // the walk ends on a dark blue screen, which the Arena's stars then cross
 const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`
-
-// ---------- the Arena desktop, painted for the monitor ----------
-/** A still of the Arena's desktop (folders, wallpaper lettering, taskbar), laid out like the page. */
-function drawDesktop(ctx, w, h, competitions, images) {
-  const s = w / 1440 // the page is laid out at 1440 wide
-  const bar = 48 * s
-  // the two-colour dither of the wallpaper
-  const tile = document.createElement('canvas')
-  tile.width = tile.height = 4
-  const t = tile.getContext('2d')
-  t.fillStyle = '#3a434c'
-  t.fillRect(0, 0, 4, 4)
-  t.fillStyle = '#404a54'
-  t.fillRect(0, 0, 2, 2)
-  t.fillRect(2, 2, 2, 2)
-  ctx.fillStyle = ctx.createPattern(tile, 'repeat')
-  ctx.fillRect(0, 0, w, h)
-
-  ctx.textBaseline = 'alphabetic'
-  ctx.textAlign = 'right'
-  ctx.fillStyle = '#46505b'
-  ctx.font = `700 ${Math.round(260 * s)}px 'Pixelify Sans', monospace`
-  ctx.fillText('Arena', w - 32 * s, h - bar - 64 * s)
-
-  ctx.textAlign = 'center'
-  competitions.forEach((c, i) => {
-    const cx = 16 * s + 60 * s
-    const top = 24 * s + 12 * s + i * 109 * s
-    const fw = 72 * s
-    const fh = 56 * s
-    const fx = cx - fw / 2
-    // back of the folder with its tab
-    ctx.fillStyle = '#c3a874'
-    ctx.beginPath()
-    ctx.moveTo(fx, top)
-    ctx.lineTo(fx + fw * 0.38, top)
-    ctx.lineTo(fx + fw * 0.46, top + fh * 0.12)
-    ctx.lineTo(fx + fw, top + fh * 0.12)
-    ctx.lineTo(fx + fw, top + fh)
-    ctx.lineTo(fx, top + fh)
-    ctx.fill()
-    // the screenshot sticking out
-    const img = images[i]
-    ctx.save()
-    ctx.translate(fx + 8 * s + 28 * s, top + 10 * s + 17 * s)
-    ctx.rotate(-0.07)
-    ctx.fillStyle = '#f6f4ef'
-    ctx.fillRect(-30 * s, -19.5 * s, 60 * s, 39 * s)
-    if (img && img.complete && img.naturalWidth) ctx.drawImage(img, -28 * s, -17.5 * s, 56 * s, 35 * s)
-    ctx.restore()
-    // the front
-    const fg = ctx.createLinearGradient(0, top + 22 * s, 0, top + fh)
-    fg.addColorStop(0, '#dcc493')
-    fg.addColorStop(1, '#d2b984')
-    ctx.fillStyle = fg
-    ctx.fillRect(fx, top + 22 * s, fw, fh - 22 * s)
-    ctx.fillStyle = '#1a1e22'
-    ctx.font = `500 ${Math.round(14 * s)}px 'Pixelify Sans', monospace`
-    ctx.fillText(c.name, cx + s, top + fh + 22 * s)
-    ctx.fillStyle = '#f3f1ec'
-    ctx.fillText(c.name, cx, top + fh + 21 * s)
-  })
-
-  // the plastic taskbar
-  const bar2 = 44 * s
-  ctx.fillStyle = '#d6d1c6'
-  ctx.fillRect(0, h - bar2, w, bar2)
-  ctx.fillStyle = '#f6f3ec'
-  ctx.fillRect(0, h - bar2, w, 2 * s)
-  ctx.fillStyle = '#8f897d'
-  ctx.fillRect(4 * s, h - bar2 + 5 * s + 32 * s, 86 * s, 2 * s)
-  ctx.fillRect(4 * s + 84 * s, h - bar2 + 5 * s, 2 * s, 34 * s)
-  ctx.textAlign = 'left'
-  ctx.fillStyle = '#1e2227'
-  ctx.font = `700 ${Math.round(14 * s)}px 'Pixelify Sans', monospace`
-  ctx.fillText('Arena', 36 * s, h - bar2 / 2 + 5 * s)
-  ctx.textAlign = 'right'
-  ctx.font = `500 ${Math.round(14 * s)}px 'Pixelify Sans', monospace`
-  ctx.fillText('Back to the Studio', w - 56 * s, h - bar2 / 2 + 5 * s)
-}
 
 /** The wing's name on a lit sign, white on its colour. */
 function drawSign(ctx, w, h, wing, sub) {
@@ -166,7 +87,7 @@ export function arenaStation({ add, thin, basic, additive, wash, x, wing, works,
     return img
   })
   const paintScreen = () => {
-    drawDesktop(desktopCanvas.getContext('2d'), desktopCanvas.width, desktopCanvas.height, competitions, images)
+    drawStill(desktopCanvas.getContext('2d'), desktopCanvas.width, desktopCanvas.height, { names: competitions.map((c) => c.name), images })
     screenTex.needsUpdate = true
   }
   paintScreen()
@@ -174,8 +95,8 @@ export function arenaStation({ add, thin, basic, additive, wash, x, wing, works,
   const screenMat = basic(0xdddddd, { map: screenTex, toneMapped: false })
   add(new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), screenMat), x, screenY, screenZ)
   // the screen's cool light on the wall behind it and on the desk
-  const screenWash = add(new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.8), additive(wash, 0x9fb6cc, 0.22)), x, screenY, backZ + 0.006)
-  const deskGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.2, deskD), additive(wash, 0xb7c8d8, 0.14))
+  const screenWash = add(new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.8), additive(wash, 0x5f82ff, 0.34)), x, screenY, backZ + 0.006)
+  const deskGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.2, deskD), additive(wash, 0x6f90ff, 0.24))
   deskGlow.rotation.x = -Math.PI / 2
   add(deskGlow, x, DESK_Y + 0.02, backZ + deskD / 2)
 
@@ -199,7 +120,7 @@ export function arenaStation({ add, thin, basic, additive, wash, x, wing, works,
   const signMat = basic(0xffffff, { map: signTex, toneMapped: false })
   add(new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W, SIGN_H), signMat), x, signY, wallZ + 0.081)
   const signGlow = add(new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W * 2.2, SIGN_H * 3.2), additive(wash, 0xc2513f, 0.14)), x, signY, wallZ + 0.003)
-  Promise.all([document.fonts.load('600 80px Archivo'), document.fonts.load("700 40px 'Pixelify Sans'")]).then(() => {
+  Promise.all([document.fonts.load('600 80px Archivo'), document.fonts.load("400 40px 'Jersey 15'")]).then(() => {
     const ctx = signTex.image.getContext('2d')
     drawSign(ctx, signTex.image.width, signTex.image.height, wing, `${count(works.length, 'project')} built for competitions`)
     signTex.needsUpdate = true
@@ -208,8 +129,8 @@ export function arenaStation({ add, thin, basic, additive, wash, x, wing, works,
 
   return {
     lights: [
-      [screenWash.material, 0.22, 0.4],
-      [deskGlow.material, 0.14, 0.26],
+  [screenWash.material, 0.34, 0.55],
+      [deskGlow.material, 0.24, 0.4],
       [stripWash.material, 0.12, 0.2],
       [signGlow.material, 0.14, 0.26],
     ],

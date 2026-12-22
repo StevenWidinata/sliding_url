@@ -753,11 +753,13 @@ export function createGallery({ container, projects, works = projects, manager, 
   // ---------- loop ----------
   const clock = new THREE.Clock()
   let running = true
+  let covered = 0 // when something else fills the screen: the time to stop drawing at
   let time = 0
 
   function frame() {
     if (!running) return
     requestAnimationFrame(frame)
+    if (covered && performance.now() > covered) return void clock.getDelta()
     const rawDt = Math.min(clock.getDelta(), 0.25) // real time, for tweens (stays correct at low fps)
     const dt = Math.min(rawDt, 0.05) // clamped, for spring/easing stability
     const now = performance.now()
@@ -947,6 +949,10 @@ export function createGallery({ container, projects, works = projects, manager, 
       running = false
     },
     setTheme,
+    /** Stop drawing while something opaque covers the whole screen (once it has faded in). */
+    setCovered(v) {
+      covered = v ? performance.now() + 600 : 0
+    },
     next: () => goTo(1),
     prev: () => goTo(-1),
     goToProject,

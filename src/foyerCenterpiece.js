@@ -51,7 +51,7 @@ function drawOverlay(ctx, w, h, work, channel) {
   ctx.textBaseline = 'alphabetic'
   // the channel, in the corner, the way old sets showed it
   ctx.textAlign = 'right'
-  ctx.font = `700 ${Math.round(h * 0.13)}px 'Pixelify Sans', monospace`
+  ctx.font = `400 ${Math.round(h * 0.16)}px 'Jersey 15', monospace`
   ctx.fillStyle = 'rgba(0,0,0,0.6)'
   ctx.fillText(`CH ${String(channel).padStart(2, '0')}`, w - w * 0.05 + 3, h * 0.2 + 3)
   ctx.fillStyle = '#c8f2b8'
@@ -302,7 +302,7 @@ export function centerpiece({ add, basic, additive, wash, brass, marble, env, ma
     drawOverlay(overlayCanvas.getContext('2d'), overlayCanvas.width, overlayCanvas.height, works[channel], channel + 1)
     overlayTex.needsUpdate = true
   }
-  document.fonts.load("700 40px 'Pixelify Sans'").then(() => channel >= 0 && paintOverlay(), () => {})
+  document.fonts.load("400 40px 'Jersey 15'").then(() => channel >= 0 && paintOverlay(), () => {})
 
   function showPicture() {
     const p = works[channel]

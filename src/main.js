@@ -110,9 +110,12 @@ async function boot() {
   const arena = createArena({
     competitions,
     reducedMotion,
+    lowPower,
     sound: (kind) => audio.blip(kind),
+    onOpen: () => gallery.setCovered?.(true), // it fills the screen, so the hall can stop drawing
     onClose: () => {
       if (!hasWebGL) return
+      gallery.setCovered(false)
       // back in the Studio: the first time, this is where the hall first shows
       gallery.reveal()
       if (index.isOpen) return
