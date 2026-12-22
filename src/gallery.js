@@ -6,6 +6,7 @@ import { Reflector } from 'three/addons/objects/Reflector.js'
 import { createPosterTextures, POSTER_ASPECT } from './posters.js'
 import { shade, shadowTexture, poolTexture, beamTexture, dotTexture, marbleTexture } from './materials.js'
 import { createFoyer } from './foyer.js'
+import { UNREFLECTED } from './merge.js'
 import { createArchways } from './archways.js'
 import { WINGS } from './projects.js'
 
@@ -81,6 +82,11 @@ export function createGallery({ container, projects, works = projects, manager, 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, lowPower ? 1.5 : 2))
   renderer.outputColorSpace = THREE.SRGBColorSpace
+  // the foyer's shadows: nothing that casts one moves, so they're only drawn when asked for
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = THREE.PCFShadowMap
+  renderer.shadowMap.autoUpdate = false
+  renderer.shadowMap.needsUpdate = true
   container.appendChild(renderer.domElement)
   const canvas = renderer.domElement
   // a full-screen wash for the dip between a side door and its wing
@@ -92,6 +98,7 @@ export function createGallery({ container, projects, works = projects, manager, 
   const scene = new THREE.Scene()
   scene.fog = new THREE.Fog(0xffffff, 12, 50)
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 200)
+  camera.layers.enable(UNREFLECTED)
 
   const shadowMap = shadowTexture()
   const poolMap = poolTexture()
@@ -377,7 +384,8 @@ export function createGallery({ container, projects, works = projects, manager, 
   }
   const saveData = !!(navigator.connection && navigator.connection.saveData)
   const foyer = createFoyer({
-    door, works, wings: WINGS, posterOf, lowPower, reducedMotion,
+    door, works, wings: WINGS, posterOf, renderer, manager, lowPower, reducedMotion,
+    onBuilt: () => (renderer.shadowMap.needsUpdate = true),
     playVideo: !lowPower && !reducedMotion && !saveData,
     doorW: DOOR_W, doorH: DOOR_H,
   })
@@ -682,6 +690,15 @@ export function createGallery({ container, projects, works = projects, manager, 
     e.preventDefault()
   })
 
+  // in the foyer the visitor leans after the pointer, so the windows and the statue slide past each other
+  const peek = { x: 0, y: 0, toX: 0, toY: 0 }
+  if (!reducedMotion && matchMedia('(pointer: fine)').matches) {
+    window.addEventListener('pointermove', (e) => {
+      peek.toX = (e.clientX / window.innerWidth) * 2 - 1
+      peek.toY = 1 - (e.clientY / window.innerHeight) * 2
+    })
+  }
+
   // ---------- camera ----------
   const walkPos = new THREE.Vector3()
   const walkLook = new THREE.Vector3()
@@ -713,10 +730,25 @@ export function createGallery({ container, projects, works = projects, manager, 
     // a slow idle sway while waiting outside
     const idle = (1 - k1) * (reducedMotion ? 0 : 1)
     tangent(THETA_DOOR, v3)
-    camPos.addScaledVector(v3, Math.sin(time * 0.25) * 0.28 * idle)
-    camPos.y += Math.sin(time * 0.4) * 0.03 * idle
+    // a phone only sees the door, so there the view looks around: to the queen, back, to the Arena
+    if (width < height * 0.8) camLook.addScaledVector(v3, -Math.sin(Math.max(0, time - 4) * 0.26) * 6.2 * idle)
+    camPos.addScaledVector(v3, (Math.sin(time * 0.25) * 0.14 + peek.x * 0.75) * idle)
+    camPos.y += (Math.sin(time * 0.4) * 0.03 + peek.y * 0.3) * idle
     return kl
   }
+
+  // works, lamps and light shafts the facade hides from the foyer: skipped until you walk in
+  const behindWall = []
+  {
+    const ball = new THREE.Box3()
+    const mid = new THREE.Vector3()
+    for (const o of scene.children) {
+      if (o === door || o.isLight || o.isPoints) continue
+      ball.setFromObject(o)
+      if (ball.getSize(mid).length() < 14 && ball.getCenter(mid).sub(doorAt).setY(0).length() > 11) behindWall.push(o)
+    }
+  }
+  let wasOutside = false
 
   // ---------- loop ----------
   const clock = new THREE.Clock()
@@ -758,6 +790,16 @@ export function createGallery({ container, projects, works = projects, manager, 
     }
     stepTheme(rawDt)
     foyer.update(rawDt, intro.u < 1)
+    // from outside, the hall's own mirrored floor is a sliver through the door: not worth drawing the scene again for
+    const outside = intro.u === 0
+    if (outside !== wasOutside) {
+      wasOutside = outside
+      if (reflector) {
+        reflector.visible = !outside
+        floorMat.opacity = outside ? 1 : cur.n.floorOverlay
+      }
+      for (const o of behindWall) o.visible = !outside
+    }
     if (intro.playing && intro.u < 1) intro.u = Math.min(1, intro.u + rawDt / intro.dur)
 
     // hover lift
@@ -769,6 +811,9 @@ export function createGallery({ container, projects, works = projects, manager, 
     }
 
     // camera: walking pose, blended toward standing in front of the current work (dolly)
+    const ease = 1 - Math.exp(-dt * 2.6)
+    peek.x += (peek.toX - peek.x) * ease
+    peek.y += (peek.toY - peek.y) * ease
     let inside = 1
     if (sideEntry) {
       // up to the side door and into its niche, the view dipping as you reach the threshold

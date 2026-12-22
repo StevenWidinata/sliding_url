@@ -1,11 +1,10 @@
 // The foyer's fittings: crystal chandeliers, a classical doorway (fluted columns, an entablature
 // and a pair of marble urns), a carpet runner, a cornice and a coffered ceiling.
-// All built from primitives with matcaps and canvas textures, so nothing extra is downloaded.
+// All built from primitives, in the materials the foyer hands them.
 import * as THREE from 'three'
 import { canvasTexture, dotTexture, matcap } from './materials.js'
+import { matte } from './pbr.js'
 
-const marbleMatcap = () =>
-  matcap([[0, '#fffdf8'], [0.35, '#ece5da'], [0.7, '#b3aa9d'], [1, '#4a443c']], 0.55)
 const crystalMatcap = () =>
   matcap([[0, '#ffffff'], [0.25, '#f4f8ff'], [0.5, '#9fb0c8'], [0.72, '#ffffff'], [1, '#2a3140']], 1)
 
@@ -112,9 +111,8 @@ export function chandelier({ brass, ceilingY, drop = 1.5, scale = 1 }) {
 }
 
 /** A fluted marble column with a simple base and capital, standing on the floor. */
-export function column({ height, radius = 0.19 }) {
+export function column({ height, radius = 0.19, marble }) {
   const g = new THREE.Group()
-  const marble = new THREE.MeshMatcapMaterial({ matcap: marbleMatcap(), fog: false })
   const base = 0.26
   const cap = 0.24
   const shaftH = height - base - cap
@@ -146,12 +144,12 @@ export function column({ height, radius = 0.19 }) {
   const abacus = new THREE.Mesh(new THREE.BoxGeometry(radius * 2.7, 0.1, radius * 2.7), marble)
   abacus.position.y = height - 0.05
   g.add(plinth, torus, torus2, echinus, abacus)
+  g.traverse((o) => (o.castShadow = !!o.isMesh))
   return g
 }
 
 /** A turned marble urn with handles, about 0.6 tall. */
-export function urn() {
-  const marble = new THREE.MeshMatcapMaterial({ matcap: marbleMatcap(), fog: false })
+export function urn(marble) {
   const profile = [
     [0, 0], [0.13, 0], [0.13, 0.03], [0.08, 0.05], [0.06, 0.1], [0.07, 0.13], [0.15, 0.2],
     [0.2, 0.3], [0.2, 0.37], [0.16, 0.44], [0.1, 0.48], [0.09, 0.52], [0.14, 0.56], [0.14, 0.59], [0.11, 0.59],
@@ -199,16 +197,17 @@ export function runner(width, length) {
   tex.anisotropy = 8
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(width, length),
-    new THREE.MeshBasicMaterial({ map: tex, color: 0xb8a89a, fog: false }),
+    matte({ map: tex }),
   )
+  mesh.receiveShadow = true
   mesh.rotation.x = -Math.PI / 2
   return mesh
 }
 
 /** Coffered ceiling: a grid of dark beams with a thin brass line along each. */
-export function coffers({ width, depth, y, spacing = 2.2, brass }) {
+export function coffers({ width, depth, y, spacing = 2.2, brass, wood }) {
   const g = new THREE.Group()
-  const beamMat = new THREE.MeshBasicMaterial({ color: 0x1b1714, fog: false })
+  const beamMat = wood
   const beamH = 0.22
   for (let x = -width / 2; x <= width / 2 + 1e-3; x += spacing) {
     const b = new THREE.Mesh(new THREE.BoxGeometry(0.16, beamH, depth), beamMat)

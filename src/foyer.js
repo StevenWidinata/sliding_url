@@ -1,12 +1,20 @@
-// The entrance foyer outside the hall: a dark stone room with a doorway per wing. The main door
+// The entrance foyer outside the hall: a museum at night, with tall arched windows and a glass roof
+// looking out on a moonlit sea (see foyerSky.js), lit for real by the moon, the chandeliers and the
+// television. A doorway per wing. The main door
 // (the first wing) opens straight into the hall under the show's title; the door on the right opens
-// onto the Arena's computer station (see foyerWings.js); on the left a marble figure holds up a TV
+// onto the Arena's computer station (see foyerWings.js); on the left a marble queen carries a TV
 // over a turning carousel of every work (see foyerCenterpiece.js).
-// A rope line, chandeliers and a marble floor.
+// A rope line, chandeliers and a polished floor.
 // Everything is drawn in the door's local space: x along the wall, y up, z out toward the visitor.
 import * as THREE from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
-import { canvasTexture, spillTexture, marbleTexture, shade, matcap } from './materials.js'
+import { Font } from 'three/addons/loaders/FontLoader.js'
+import { TextGeometry } from 'three/addons/geometries/TextGeometry.js'
+import titleFont from './fonts/gentilis-title.json'
+import { canvasTexture, spillTexture } from './materials.js'
+import { lit, matte, roomEnvironment } from './pbr.js'
+import { mergeStill, UNREFLECTED } from './merge.js'
+import { skyMaterial, archPoints, archWindow, moonShaft } from './foyerSky.js'
 import { chandelier, column, urn, runner, coffers } from './foyerDecor.js'
 import { arenaStation } from './foyerWings.js'
 import { centerpiece } from './foyerCenterpiece.js'
@@ -23,6 +31,12 @@ const PIECE_Z = 2.1
 const SIDE_W = 1.8
 const SIDE_H = 3.1
 const NICHE = 0.72 // how deep the alcove goes: any deeper and it would show through the hall's wall
+// the windows: a tall one behind the centerpiece, a fanlight over the Arena's door
+const WINDOWS = [
+  { x: -5.6, w: 3.3, sill: 0.62, spring: 3.95, rows: 4 },
+  { x: SIDE_X, w: 2.5, sill: 4.5, spring: 4.62, rows: 1 },
+]
+const MOONFALL = new THREE.Vector3(0.4, -0.74, 0.86).normalize() // the way the moonlight falls through them
 
 const glowTexture = () =>
   canvasTexture(128, 256, (ctx) => {
@@ -37,21 +51,14 @@ const glowTexture = () =>
     ctx.fillRect(-64, -64, 128, 128)
   })
 
-/** The show's title, lettered on the stone above the door like gallery vinyl. */
-function drawTitle(ctx, w, h, sub) {
+/** The line under the show's title, lettered on the plaster like gallery vinyl. */
+function drawSub(ctx, w, h, sub) {
   ctx.clearRect(0, 0, w, h)
   ctx.textAlign = 'center'
-  ctx.textBaseline = 'alphabetic'
-  ctx.fillStyle = '#efe6d6'
-  let size = 300
-  do {
-    ctx.font = `500 ${size}px Archivo, sans-serif`
-    size -= 4
-  } while (ctx.measureText('Steven Widinata').width > w * 0.96 && size > 60)
-  ctx.fillText('Steven Widinata', w / 2, h * 0.6)
-  ctx.fillStyle = 'rgba(239, 230, 214, 0.62)'
-  ctx.font = `400 ${Math.round(size * 0.3)}px Newsreader, Georgia, serif`
-  ctx.fillText(sub, w / 2, h * 0.92)
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = 'rgba(240, 228, 206, 0.85)'
+  ctx.font = '400 84px Newsreader, Georgia, serif'
+  ctx.fillText(sub, w / 2, h / 2)
 }
 
 /** The main door's wing, cut into the marble frieze over the columns. */
@@ -73,7 +80,7 @@ function drawFrieze(ctx, w, h, text) {
  * @param works every work, in every wing (the title counts them all)
  * @param posterOf a work's poster texture
  */
-export function createFoyer({ door, works, wings, posterOf, lowPower, reducedMotion, playVideo, doorW, doorH }) {
+export function createFoyer({ door, works, wings, posterOf, renderer, manager, lowPower, reducedMotion, playVideo, doorW, doorH, onBuilt = () => {} }) {
   const foyer = new THREE.Group()
   door.add(foyer)
   const basic = (color, extra = {}) => new THREE.MeshBasicMaterial({ color, fog: false, ...extra })
@@ -82,12 +89,25 @@ export function createFoyer({ door, works, wings, posterOf, lowPower, reducedMot
     parent.add(mesh)
     return mesh
   }
-  const brass = new THREE.MeshMatcapMaterial({
-    matcap: matcap([[0, '#fff0c2'], [0.35, '#d8b26a'], [0.7, '#8c6728'], [1, '#2a1d0b']]), fog: false,
+  const env = roomEnvironment(renderer)
+  const textures = new THREE.TextureLoader(manager)
+  const tiled = (url, rx, ry, color = true) => {
+    const t = textures.load(url)
+    t.wrapS = t.wrapT = THREE.RepeatWrapping
+    t.repeat.set(rx, ry)
+    t.anisotropy = 8
+    if (color) t.colorSpace = THREE.SRGBColorSpace
+    return t
+  }
+  const brass = lit({ color: 0xcf9c58, metalness: 1, roughness: 0.24, envMap: env, envMapIntensity: 1.5 })
+  const velvet = matte({ color: 0x8e1a2c })
+  const marbleStone = matte({ color: 0xf2eee6 }, 0.75)
+  const plaster = matte({
+    map: tiled('/models/wall.webp', 0.32, 0.32), normalMap: tiled('/models/wall-normal.webp', 0.32, 0.32, false),
+    color: 0x466b98, shadowSide: THREE.DoubleSide,
   })
-  const velvet = new THREE.MeshMatcapMaterial({
-    matcap: matcap([[0, '#d04a5a'], [0.5, '#86182a'], [1, '#2a060c']], 0.25), fog: false,
-  })
+  const wood = matte({ color: 0x241a15 })
+  const iron = matte({ color: 0x15171b })
   const additive = (map, color, opacity) =>
     basic(color, { map, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending })
 
@@ -116,46 +136,92 @@ export function createFoyer({ door, works, wings, posterOf, lowPower, reducedMot
     h.lineTo(x - SIDE_W / 2, 0)
     facadeShape.holes.push(h)
   }
-  const facadeGeo = shade(new THREE.ShapeGeometry(facadeShape, 4), (x, y) => {
-    // warmer near the door, falling off toward the corners
-    const d = Math.hypot(x / 2.2, (y - doorH * 0.5) / 2.6)
-    return 0.5 + 0.5 * Math.exp(-d * d * 0.25) - Math.max(0, y - 6.2) * 0.08
-  })
-  add(new THREE.Mesh(facadeGeo, basic(0x221e1c, { vertexColors: true })), 0, 0, WALL_Z)
+  for (const o of WINDOWS) facadeShape.holes.push(new THREE.Path(archPoints(o.x, o.w, o.sill, o.spring)))
+  const facade = add(new THREE.Mesh(new THREE.ShapeGeometry(facadeShape, 4), plaster), 0, 0, WALL_Z)
+  add(new THREE.Mesh(facade.geometry, basic(0x0b1018, { side: THREE.BackSide })), 0, 0, WALL_Z) // its back, seen from the hall
+  facade.castShadow = true // moonlight only gets in where the wall is open
+  const sky = skyMaterial()
+  for (const o of WINDOWS) archWindow({ add, wallZ: WALL_Z, sky, marble: marbleStone, iron, ...o })
 
   const floorZ = WALL_Z + DEPTH / 2
   let reflector = null
   if (!lowPower) {
     reflector = new Reflector(new THREE.PlaneGeometry(HALF_W * 2, DEPTH), {
-      textureWidth: 1024,
-      textureHeight: 1024,
-      color: 0x777777,
+      textureWidth: 768,
+      textureHeight: 480,
+      multisample: 0,
+      color: 0x9a9a9a,
     })
     reflector.rotation.x = -Math.PI / 2
     add(reflector, 0, -0.003, floorZ)
+    // the view drifts slowly here, so every other frame is enough for the mirror
+    const mirror = reflector.onBeforeRender
+    let turn = 0
+    reflector.onBeforeRender = function (...args) {
+      if (turn++ % 2 === 0) mirror.apply(this, args)
+    }
   }
-  const marble = marbleTexture()
-  marble.repeat.set(3, 2.2)
+  const FLOOR_SOLID = 0.5 // how much of the stone shows over its reflection
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(HALF_W * 2, DEPTH),
-    basic(0x24201d, { map: marble, transparent: !!reflector, opacity: reflector ? 0.82 : 1 }),
+    matte({
+      map: tiled('/models/floor.webp', 4.4, 3.08), normalMap: tiled('/models/floor-normal.webp', 4.4, 3.08, false),
+      color: 0x8494b0, transparent: !!reflector, opacity: reflector ? FLOOR_SOLID : 1,
+    }),
   )
+  floor.receiveShadow = true
   floor.rotation.x = -Math.PI / 2
   add(floor, 0, 0, floorZ)
-  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2, DEPTH), basic(0x0c0b0b))
+  // a glass roof between the beams
+  const roof = skyMaterial(true)
+  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2, DEPTH), roof)
   ceiling.rotation.x = Math.PI / 2
   add(ceiling, 0, HEIGHT, floorZ)
+  // seen only by the shadows: the roof keeps the moon to the windows
+  const lid = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2 + 8, DEPTH + 4), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }))
+  lid.castShadow = true
+  lid.rotation.x = Math.PI / 2
+  add(lid, 0, HEIGHT + 0.05, floorZ + 2)
+  // and the hall and the Arena's room keep it out of the doorways
+  for (const [x, w, h] of [[0, doorW + 3, doorH + 1.4], [SIDE_X, SIDE_W + 0.6, SIDE_H + 0.6]]) {
+    const shade = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lid.material)
+    shade.castShadow = true
+    add(shade, x, h / 2, WALL_Z - NICHE - 0.1)
+  }
   for (const s of [-1, 1]) {
-    const w = new THREE.Mesh(new THREE.PlaneGeometry(DEPTH, HEIGHT + 0.4), basic(0x121010))
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(DEPTH, HEIGHT + 0.4), plaster)
     w.rotation.y = -s * Math.PI / 2
+    w.receiveShadow = true
     add(w, s * HALF_W, HEIGHT / 2, floorZ)
   }
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2, HEIGHT + 0.4), basic(0x0e0d0d))
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2, HEIGHT + 0.4), basic(0x0a0c12))
   back.rotation.y = Math.PI
   add(back, 0, HEIGHT / 2, WALL_Z + DEPTH)
 
+  // ---------- the lights ----------
+  const lamp = (light, x, y, z) => add(light, x, y, z)
+  const moonlight = lamp(new THREE.DirectionalLight(0x86aef5, 6), -MOONFALL.x * 14, 4 - MOONFALL.y * 14, WALL_Z + 2 - MOONFALL.z * 14)
+  add(moonlight.target, 0, 4, WALL_Z + 2)
+  moonlight.castShadow = true
+  moonlight.shadow.mapSize.setScalar(lowPower ? 1024 : 2048)
+  Object.assign(moonlight.shadow.camera, { left: -14, right: 11, top: 16, bottom: -10, near: 1, far: 34 })
+  moonlight.shadow.bias = -0.0006
+  moonlight.shadow.normalBias = 0.02
+  moonlight.shadow.radius = 3
+  // a museum spot on the queen, high on the visitor's right
+  const spot = lamp(new THREE.SpotLight(0xffdcae, 120, 16, 0.3, 0.7, 1.9), -0.6, 6.7, WALL_Z + 6.6)
+  add(spot.target, PIECE_X, 2.5, PIECE_Z)
+  spot.castShadow = true
+  spot.shadow.mapSize.setScalar(lowPower ? 1024 : 2048)
+  Object.assign(spot.shadow.camera, { near: 2, far: 14 })
+  spot.shadow.bias = -0.0004
+  spot.shadow.normalBias = 0.015
+  spot.shadow.radius = 4
+  for (const x of [PIECE_X + 0.9, SIDE_X]) lamp(new THREE.PointLight(0xffc48c, 21, 12, 1.8), x, 5.5, WALL_Z + 2.4)
+  add(new THREE.HemisphereLight(0x7f90b4, 0x4a3626, 0.8), 0, HEIGHT, floorZ)
+
   // ---------- door surround: stone architrave, brass edge, glowing reveal ----------
-  const stone = basic(0x3a3530)
+  const stone = matte({ color: 0x2a2e37 }, 0.5)
   const post = new THREE.BoxGeometry(0.34, doorH + 0.34, 0.14)
   for (const s of [-1, 1]) add(new THREE.Mesh(post, stone), s * (doorW / 2 + 0.17), (doorH + 0.34) / 2, WALL_Z + 0.07)
   add(new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.68, 0.34, 0.14), stone), 0, doorH + 0.17, WALL_Z + 0.07)
@@ -171,7 +237,7 @@ export function createFoyer({ door, works, wings, posterOf, lowPower, reducedMot
   thin(edgeW, 0.025, 0, doorH + 0.34, WALL_Z + 0.15, brass)
 
   // a brass line at hand height, broken by every door surround
-  const line = basic(0x7d6236)
+  const line = brass
   const doorEdge = doorW / 2 + 0.62
   for (const s of [-1, 1]) {
     const side = sides.find((d) => Math.sign(d.x) === s)
@@ -181,28 +247,33 @@ export function createFoyer({ door, works, wings, posterOf, lowPower, reducedMot
 
   // ---------- a classical doorway: fluted columns carrying an entablature, an urn at each end ----------
   const wash = glowTexture()
-  const marbleStone = new THREE.MeshMatcapMaterial({
-    matcap: matcap([[0, '#fffdf8'], [0.35, '#ece5da'], [0.7, '#b3aa9d'], [1, '#4a443c']], 0.55), fog: false,
-  })
   const COL_X = doorW / 2 + 0.8
   const COL_H = 4.45
   const ENT_Z = WALL_Z + 0.3
   const mainWashes = []
   for (const s of [-1, 1]) {
-    add(column({ height: COL_H }), s * COL_X, 0, ENT_Z)
+    add(column({ height: COL_H, marble: marbleStone }), s * COL_X, 0, ENT_Z)
     // the light falling on the stone behind each column
-    mainWashes.push(add(new THREE.Mesh(new THREE.PlaneGeometry(1.6, 4.2), additive(wash, 0xffcf8a, 0.35)), s * COL_X, 2.4, WALL_Z + 0.016).material)
+    mainWashes.push(add(new THREE.Mesh(new THREE.PlaneGeometry(1.6, 4.2), additive(wash, 0xffcf8a, 0.12)), s * COL_X, 2.4, WALL_Z + 0.016).material)
   }
   const entW = COL_X * 2 + 0.7
   add(new THREE.Mesh(new THREE.BoxGeometry(entW, 0.34, 0.56), marbleStone), 0, COL_H + 0.17, ENT_Z)
   thin(entW, 0.02, 0, COL_H + 0.08, ENT_Z + 0.29, brass)
   add(new THREE.Mesh(new THREE.BoxGeometry(entW + 0.3, 0.08, 0.68), marbleStone), 0, COL_H + 0.38, ENT_Z)
-  for (const s of [-1, 1]) add(urn(), s * COL_X, COL_H + 0.42, ENT_Z).scale.setScalar(0.8)
+  for (const s of [-1, 1]) add(urn(marbleStone), s * COL_X, COL_H + 0.42, ENT_Z).scale.setScalar(0.8)
 
   // ---------- cornice along the top of the wall, coffered ceiling ----------
-  add(new THREE.Mesh(new THREE.BoxGeometry(HALF_W * 2, 0.3, 0.34), basic(0x2e2925)), 0, HEIGHT - 0.15, WALL_Z + 0.17)
-  thin(HALF_W * 2, 0.025, 0, HEIGHT - 0.34, WALL_Z + 0.02, line)
-  add(coffers({ width: HALF_W * 2, depth: DEPTH, y: HEIGHT, brass }), 0, 0, floorZ)
+  add(new THREE.Mesh(new THREE.BoxGeometry(HALF_W * 2, 0.3, 0.34), marbleStone), 0, HEIGHT - 0.15, WALL_Z + 0.17)
+  // dentils under the cornice
+  const dentils = new THREE.InstancedMesh(new THREE.BoxGeometry(0.11, 0.13, 0.12), marbleStone, 100)
+  const step = new THREE.Matrix4()
+  for (let i = 0; i < 100; i++) dentils.setMatrixAt(i, step.makeTranslation(-HALF_W + 0.1 + i * 0.2, HEIGHT - 0.37, WALL_Z + 0.07))
+  add(dentils, 0, 0, 0)
+  // pilasters between the bays, and a marble skirting
+  for (const x of [-8.1, -3.35, 3.35, 8.1]) {
+    for (const [w, h, d, y] of [[0.42, 6.4, 0.09, 3.7], [0.56, 0.5, 0.15, 0.25], [0.54, 0.16, 0.15, 6.86], [0.62, 0.08, 0.2, 6.98]]) add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), marbleStone), x, y, WALL_Z + d / 2)
+  }
+  add(coffers({ width: HALF_W * 2, depth: DEPTH, y: HEIGHT, brass, wood }), 0, 0, floorZ)
 
   // ---------- an oxblood runner from the door to where the visitor stands ----------
   add(runner(2, DEPTH - 0.4), 0, 0.006, WALL_Z + 0.2 + (DEPTH - 0.4) / 2)
@@ -210,21 +281,21 @@ export function createFoyer({ door, works, wings, posterOf, lowPower, reducedMot
   // ---------- the title, lettered above the door ----------
   const year = Math.max(...works.map((p) => p.year || 0)) || new Date().getFullYear()
   const sub = `${works.length} things I built in ${year}`
-  const TITLE_W = 5.6
-  const titleCanvas = document.createElement('canvas')
-  titleCanvas.width = 2048
-  titleCanvas.height = 512
-  const titleTex = new THREE.CanvasTexture(titleCanvas)
-  titleTex.colorSpace = THREE.SRGBColorSpace
-  titleTex.anisotropy = 4
-  const paintTitle = () => {
-    drawTitle(titleCanvas.getContext('2d'), titleCanvas.width, titleCanvas.height, sub)
-    titleTex.needsUpdate = true
-  }
-  paintTitle()
-  Promise.all([document.fonts.load('500 80px Archivo'), document.fonts.load('400 40px Newsreader')]).then(paintTitle, () => {})
-  const titleMat = basic(0xffffff, { map: titleTex, transparent: true, depthWrite: false })
-  add(new THREE.Mesh(new THREE.PlaneGeometry(TITLE_W, TITLE_W / 4), titleMat), 0, 6.12, WALL_Z + 0.01)
+  // brass letters standing off the plaster
+  const letters = new TextGeometry('Steven Widinata', {
+    font: new Font(titleFont), size: 0.58, depth: 0.05, curveSegments: 10, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.009, bevelSegments: 3,
+  })
+  letters.computeBoundingBox()
+  letters.translate(-(letters.boundingBox.max.x + letters.boundingBox.min.x) / 2, 0, 0)
+  const title = add(new THREE.Mesh(letters, brass), 0, 6.08, WALL_Z + 0.05)
+  title.castShadow = true
+  const subTex = canvasTexture(1024, 128, (ctx, w, h) => drawSub(ctx, w, h, sub))
+  subTex.anisotropy = 4
+  document.fonts.load('400 40px Newsreader').then(() => {
+    drawSub(subTex.image.getContext('2d'), 1024, 128, sub)
+    subTex.needsUpdate = true
+  }, () => {})
+  add(new THREE.Mesh(new THREE.PlaneGeometry(2.72, 0.34), basic(0xffffff, { map: subTex, transparent: true, depthWrite: false })), 0, 5.66, WALL_Z + 0.02)
 
   // ---------- the main door's wing, cut into the frieze ----------
   const friezeCanvas = document.createElement('canvas')
@@ -271,7 +342,8 @@ export function createFoyer({ door, works, wings, posterOf, lowPower, reducedMot
     add(chandelier({ brass, ceilingY: HEIGHT - 0.22, drop: 0.9, scale: 1.05 }), side.x, 0, WALL_Z + 1.9)
   }
   const piece = centerpiece({
-    add, basic, additive, wash, brass,
+    add, basic, additive, wash, brass, env, manager, onBuilt,
+    marble: marbleStone,
     x: PIECE_X,
     z: PIECE_Z,
     wallZ: WALL_Z,
@@ -305,11 +377,23 @@ export function createFoyer({ door, works, wings, posterOf, lowPower, reducedMot
   }
 
   // light spilling out of the doorway across the floor
-  const spill = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 6.4), additive(spillTexture(), 0xffe9c8, 0.4))
+  const spill = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 6.4), additive(spillTexture(), 0xffe2b8, 0.2))
   spill.rotation.x = -Math.PI / 2
   add(spill, 0, 0.012, WALL_Z + 3.2)
 
+  // moonlight hanging in the air (soft layers: too much overdraw for weak GPUs)
+  const shaftMesh = lowPower ? null : moonShaft({ add, wallZ: WALL_Z, dir: MOONFALL, ...WINDOWS[0] })
+  const shaft = shaftMesh?.material
+
+  // everything that throws a shadow stands still, so its shadow is drawn once
+  // small things and the light in the air don't show in the floor
+  dentils.layers.set(UNREFLECTED)
+  shaftMesh?.layers.set(UNREFLECTED)
+  mergeStill(foyer, [piece.root])
+  mergeStill(piece.root, [piece.carousel, piece.tv])
+
   let hovered = null
+  let time = 0
   return {
     /** What can be picked: the doors (userData.wing) and the centerpiece's works (userData.wing and .slug). */
     hitTargets,
@@ -343,9 +427,12 @@ export function createFoyer({ door, works, wings, posterOf, lowPower, reducedMot
     /** Ease hover states while the visitor is in (or can see) the foyer. */
     update(dt, active) {
       if (reflector) reflector.visible = active
-      floor.material.opacity = active && reflector ? 0.82 : 1
+      floor.material.opacity = active && reflector ? FLOOR_SOLID : 1
       piece.update(dt, active)
       if (!active) return
+      if (!reducedMotion) time += dt
+      sky.uniforms.time.value = roof.uniforms.time.value = time
+      if (shaft) shaft.uniforms.time.value = time
       const k = reducedMotion ? 1 : 1 - Math.exp(-dt * 10)
       for (const d of doors) {
         const on = d.piece ? !!hovered?.slug : !hovered?.slug && d.wing === hovered?.wing
