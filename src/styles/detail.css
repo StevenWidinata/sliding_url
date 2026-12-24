@@ -12,7 +12,7 @@
   position: fixed;
   inset: 0;
   z-index: 30;
-  background: var(--skirt) left bottom / 100% 44px no-repeat, var(--wall);
+  background: var(--wall);
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.55s var(--ease), visibility 0s linear 0.55s;
@@ -154,7 +154,9 @@
   grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.8fr);
   gap: clamp(40px, 5vw, 96px);
   align-items: center;
-  padding: 96px clamp(24px, 6vw, 112px) 48px;
+  padding: 96px clamp(24px, 6vw, 112px) 68px;
+  /* the skirting is at the foot of the wall and scrolls with it, so the caption never lands on it */
+  background: var(--skirt) left bottom / 100% 44px no-repeat local;
 }
 
 .detail__figure {
@@ -584,6 +586,52 @@
 
   .detail__grid {
     padding-top: 84px;
+  }
+}
+
+/* laptop windows: the whole room fits without scrolling */
+@media (min-width: 861px) and (max-height: 900px) {
+  .detail__grid {
+    padding-top: 72px;
+    padding-bottom: 60px;
+  }
+
+  .detail__figure {
+    width: 100%;
+    max-width: calc((100vh - 290px) * 1.6 + 72px);
+    justify-self: center;
+  }
+
+  .detail__info {
+    padding: 24px 28px;
+  }
+
+  .detail__title {
+    font-size: min(clamp(40px, 3.8vw, 58px), calc(100cqi / (var(--longest, 6) * 0.68)));
+  }
+
+  .detail__year,
+  .detail__desc,
+  .detail__status {
+    margin-bottom: 14px;
+  }
+
+  .detail__desc {
+    font-size: 17px;
+    line-height: 1.45;
+  }
+
+  .detail__row {
+    padding: 8px 0;
+  }
+
+  .detail__actions {
+    margin-top: 18px;
+  }
+
+  .detail__visit,
+  .detail__code {
+    height: 46px;
   }
 }
 
