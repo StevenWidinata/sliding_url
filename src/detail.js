@@ -63,6 +63,7 @@ export function createDetail({ projects, gallery, hud, reducedMotion }) {
   document.body.appendChild(flyer)
   const midcap = document.createElement('p')
   midcap.className = 'detail__midcap'
+  midcap.setAttribute('aria-hidden', 'true') // the label says the same
   document.body.appendChild(midcap)
 
   const $ = (s) => root.querySelector(s)

@@ -5,6 +5,8 @@
 export function createIntro({ manager, count, wings = [], linked = null, reducedMotion, onEnter, onReady = () => {} }) {
   const root = document.createElement('div')
   root.className = 'intro'
+  root.setAttribute('role', 'region')
+  root.setAttribute('aria-label', 'Entrance')
   const touch = matchMedia('(pointer: coarse)').matches
   // the wing Enter leads into: the first, unless the page was opened on a link into another
   const main = linked || wings[0]

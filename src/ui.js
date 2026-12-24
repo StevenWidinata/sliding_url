@@ -48,6 +48,7 @@ export function createHud(root, projects, { onPrev, onNext, onOpen, onGo = () =>
   const prev = $('.arrow--prev')
   const next = $('.arrow--next')
   const stops = [...root.querySelectorAll('.stop')]
+  let lastFocus = null
   prev.addEventListener('click', onPrev)
   next.addEventListener('click', onNext)
   $('.label__open').addEventListener('click', onOpen)
@@ -98,6 +99,11 @@ export function createHud(root, projects, { onPrev, onNext, onOpen, onGo = () =>
     },
     setVisible(v) {
       root.classList.toggle('is-hidden', !v)
+      if (!v && root.contains(document.activeElement)) lastFocus = document.activeElement
+      root.inert = !v // out of the tab order too, not only out of sight
+      if (!v || !lastFocus) return
+      lastFocus.focus({ preventScroll: true }) // back to the button that led away
+      lastFocus = null
     },
   }
 }
