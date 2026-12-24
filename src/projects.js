@@ -194,6 +194,30 @@ const works = [
     url: 'https://trustped.vercel.app',
     github: 'moe-mj/acikiwir',
   },
+  {
+    slug: 'divido',
+    wing: 'studio',
+    title: 'Divido',
+    kicker: 'Split the bill from a photo',
+    year: 2026,
+    description:
+      'Take a photo of the receipt after a meal with friends and Divido works out who owes what, with tax, service and discounts included. Tap who ate which dish, fix any line it misread, then share a link where friends mark themselves as paid. In Bahasa Indonesia.',
+    tech: ['Next.js', 'TypeScript', 'Supabase', 'Tesseract.js', 'Tailwind CSS'],
+    url: 'https://divido-iota.vercel.app',
+    github: 'StevenWidinata/divido',
+  },
+  {
+    slug: 'trasher',
+    wing: 'studio',
+    title: 'Trasher',
+    kicker: 'Garbage sorting station',
+    year: 2026,
+    description:
+      'Hold a piece of garbage up to the camera and it flies into one of seven trucks, from organic to e-waste. The model was trained on about 15,000 garbage photos and runs entirely in the browser, so camera frames never leave the device. It learns from your corrections and works offline.',
+    tech: ['React', 'TypeScript', 'ONNX Runtime Web', 'GSAP', 'IndexedDB'],
+    url: 'https://trasher-seven.vercel.app',
+    github: 'StevenWidinata/trasher',
+  },
 ]
 
 const order = (p) => {
