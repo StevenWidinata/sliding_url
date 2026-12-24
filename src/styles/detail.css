@@ -355,6 +355,13 @@
   border-radius: 4px;
   background: var(--card);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 24px 36px -24px rgba(8, 18, 20, 0.7);
+  opacity: 0; /* never an empty card: it arrives with its text */
+  transition: opacity 0.4s var(--ease);
+}
+
+.detail.is-revealed .detail__info {
+  opacity: 1;
+  transition-delay: 0.25s;
 }
 
 .detail__info > * {
@@ -637,6 +644,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .detail,
+  .detail__info,
   .detail__info > *,
   .detail__bar,
   .detail__figcap,
