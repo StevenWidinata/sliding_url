@@ -316,7 +316,7 @@
 }
 
 .plan__peek.is-here .peek__sub {
-  color: var(--gold);
+  color: color-mix(in srgb, var(--gold) 70%, var(--ink));
 }
 
 .plan__cap {
