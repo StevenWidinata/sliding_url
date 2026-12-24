@@ -31,6 +31,14 @@ const STEPS = {
     // the star name and solar system take ~10 s to settle before the tagline and button appear
     await sleep(6500)
   },
+  async trasher(page) {
+    // wait for the 30 MB model, then scan a can so the poster shows a result
+    await page.locator('.tv-screen[data-phase="detecting"]').waitFor({ timeout: 120000 })
+    await page.waitForFunction(() => /CPU|GPU/.test(document.querySelector('.hud-tr')?.textContent ?? ''), null, { timeout: 120000 })
+    await page.evaluate(() => window.__showItem(true))
+    await page.locator('.session-row').first().waitFor({ timeout: 60000 })
+    await sleep(3500)
+  },
   async trustped(page) {
     // analyse the site's own example store and film the result
     const input = page.locator('input').first()
@@ -53,6 +61,56 @@ const STEPS = {
     await page.waitForURL(/dashboard/, { timeout: 60000 })
     await page.waitForLoadState('networkidle').catch(() => {})
     await sleep(2500)
+  },
+}
+
+// Per-site preparation before the page loads.
+const SETUP = {
+  /** Trasher needs a camera: give it a canvas showing an empty desk, and a can when __showItem(true) is called. */
+  async trasher(page) {
+    const can = readFileSync(new URL('./fixtures/can.jpg', import.meta.url)).toString('base64')
+    await page.addInitScript((src) => {
+      const canvas = Object.assign(document.createElement('canvas'), { width: 640, height: 480 })
+      const ctx = canvas.getContext('2d')
+      const desk = ctx.createImageData(640, 480)
+      let seed = 7
+      for (let i = 0; i < desk.data.length; i += 4) {
+        seed = (seed * 16807) % 2147483647
+        const n = (seed % 12) - 6
+        desk.data.set([92 + n, 88 + n, 82 + n, 255], i)
+      }
+      const item = new Image()
+      item.src = src
+      let showing = false
+      window.__showItem = (on) => (showing = on)
+      setInterval(() => {
+        ctx.putImageData(desk, 0, 0)
+        if (!showing || !item.naturalWidth) return
+        const scale = 260 / Math.max(item.naturalWidth, item.naturalHeight)
+        const [w, h] = [item.naturalWidth * scale, item.naturalHeight * scale]
+        ctx.drawImage(item, 320 - w / 2, 240 - h / 2, w, h)
+      }, 1000 / 30)
+      const stream = canvas.captureStream(30)
+      navigator.mediaDevices.getUserMedia = async () => stream.clone()
+    }, `data:image/jpeg;base64,${can}`)
+  },
+}
+
+// What happens during the recording, for sites with nothing to scroll.
+const CLIPS = {
+  async divido(page) {
+    // light up what each friend ate, ending on the one the page starts with
+    for (const name of ['Dini', 'Sasa', 'Bima', 'Raka']) {
+      await sleep(1150)
+      await page.getByText(name, { exact: true }).last().click()
+    }
+  },
+  async trasher(page) {
+    // take the can away, then hold it up again and let it fly into its truck
+    await page.evaluate(() => window.__showItem(false))
+    await page.locator('.tv-screen[data-phase="detecting"]').waitFor()
+    await sleep(500)
+    await page.evaluate(() => window.__showItem(true))
   },
 }
 
@@ -93,6 +151,7 @@ async function captureOne(browser, project, ffmpeg) {
   })
   const t0 = Date.now()
   const page = await context.newPage()
+  if (SETUP[project.slug]) await SETUP[project.slug](page)
   try {
     await page.goto(project.url, { waitUntil: 'networkidle', timeout: 45000 })
   } catch {
@@ -102,7 +161,8 @@ async function captureOne(browser, project, ffmpeg) {
   if (STEPS[project.slug]) await STEPS[project.slug](page)
   await page.screenshot({ path: join(OUT, `${project.slug}.jpg`), type: 'jpeg', quality: 82 })
   const startOffset = (Date.now() - t0) / 1000
-  await smoothScroll(page, CLIP_SECONDS)
+  if (CLIPS[project.slug]) await Promise.all([CLIPS[project.slug](page), sleep(CLIP_SECONDS * 1000)])
+  else await smoothScroll(page, CLIP_SECONDS)
   await sleep(200)
   const video = page.video()
   await context.close()
