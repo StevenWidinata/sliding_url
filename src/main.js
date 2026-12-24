@@ -131,6 +131,7 @@ async function boot() {
     hud.setVisible(false)
     arena.open(slug)
   }
+  gallery.on('arrived', (pi) => detail.open(pi, { quick: true }))
   gallery.on('through', (wing) => {
     if (wing !== 'arena') return
     arena.open(arenaSlug)
@@ -283,18 +284,19 @@ async function boot() {
       gallery.playIntro(2.8, wing)
       return
     }
+    // a link to a work in the hall (/#slug) goes straight to it
+    const linked = projects.findIndex((p) => `#${p.slug}` === location.hash)
+    if (hasWebGL && linked >= 0) {
+      history.replaceState(null, '', location.pathname)
+      gallery.playIntroTo(linked)
+      return
+    }
     gallery.playIntro(2.8, wing)
     setTimeout(
       () => {
         if (!hasWebGL) return
         gallery.setInteractive(true)
         hud.setVisible(true)
-        // a deep link (/#slug) walks to that project and opens it
-        const linked = projects.findIndex((p) => `#${p.slug}` === location.hash)
-        if (linked >= 0) {
-          history.replaceState(null, '', location.pathname)
-          gallery.goToProject(linked).then(() => detail.open(linked))
-        }
       },
       reducedMotion ? 300 : 2600,
     )

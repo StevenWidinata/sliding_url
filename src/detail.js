@@ -159,6 +159,7 @@ export function createDetail({ projects, gallery, hud, reducedMotion }) {
   function fly(a, b, dur) {
     placeFlyer(b)
     if (reducedMotion) dur = 1
+    if (leaving && opening) dur /= 3
     const sx = a.width / b.width
     const sy = a.height / b.height
     const tx = a.left - b.left
@@ -172,8 +173,18 @@ export function createDetail({ projects, gallery, hud, reducedMotion }) {
     ).finished
   }
 
-  async function open(pi, opts = {}) {
-    if (isOpen || busy) return
+  // Esc or Back while the page is still opening: hurry through what's left, then close
+  let opening = null
+  let leaving = false
+  let cutHold = () => {}
+  function open(pi, opts = {}) {
+    if (isOpen || busy) return Promise.resolve()
+    leaving = false
+    opening = openRoom(pi, opts).finally(() => (opening = null))
+    return opening
+  }
+
+  async function openRoom(pi, opts) {
     busy = true
     isOpen = true
     returnRect = opts.returnRect || null
@@ -185,7 +196,8 @@ export function createDetail({ projects, gallery, hud, reducedMotion }) {
 
     let start = opts.fromRect
     if (!start) {
-      await gallery.dollyTo(0.8, 0.9) // turn to face the work and walk up to it
+      await gallery.dollyTo(0.8, opts.quick ? 0.7 : 0.9) // turn to face the work and walk up to it
+      if (leaving) return backToHall() // changed their mind before the page showed
       start = gallery.centerRect()
     }
     flyer.appendChild(media)
@@ -200,7 +212,7 @@ export function createDetail({ projects, gallery, hud, reducedMotion }) {
     await fly(start, mid, 720)
     Object.assign(midcap.style, { top: `${mid.top + mid.height + 18}px` })
     midcap.classList.add('is-visible')
-    await wait(reducedMotion ? 0 : 700)
+    if (!leaving && !opts.quick) await Promise.race([wait(reducedMotion ? 0 : 700), new Promise((r) => (cutHold = r))])
 
     // 2) slide into the page layout while the info column fades in
     midcap.classList.remove('is-visible')
@@ -215,7 +227,22 @@ export function createDetail({ projects, gallery, hud, reducedMotion }) {
     if (location.hash !== `#${projects[pi].slug}`) history.pushState({ detail: pi }, '', `#${projects[pi].slug}`)
   }
 
+  async function backToHall() {
+    hooks.close.forEach((fn) => fn(current))
+    isOpen = false
+    await gallery.dollyTo(0, 0.5)
+    gallery.setInteractive(true)
+    hud.setVisible(true)
+    busy = false
+  }
+
   async function close({ fromHistory = false } = {}) {
+    if (opening) {
+      leaving = true
+      cutHold()
+      flyer.getAnimations().forEach((a) => (a.playbackRate = 3))
+      await opening
+    }
     if (!isOpen || busy) return
     busy = true
     hooks.close.forEach((fn) => fn(current))

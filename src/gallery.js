@@ -74,7 +74,7 @@ export function createGallery({ container, projects, works = projects, manager, 
   const PATH_R = RC // the visitor walks down the middle of the hall
   const THETA_DOOR = 0 // opposite the first work (inner wall), between two outer works
 
-  const listeners = { center: [], open: [], interact: [], foyerPick: [], through: [] }
+  const listeners = { center: [], open: [], interact: [], foyerPick: [], through: [], arrived: [] }
   const emit = (type, ...args) => listeners[type].forEach((fn) => fn(...args))
 
   // ---------- renderer / scene ----------
@@ -813,6 +813,7 @@ export function createGallery({ container, projects, works = projects, manager, 
         sideEntry = null
         veilFade = !se.hold
         if (se.hold) emit('through', se.wing)
+        if (se.arrive !== undefined) emit('arrived', se.arrive)
         walkPose(offset)
         camPos.copy(walkPos)
         camLook.copy(walkLook)
@@ -1006,6 +1007,27 @@ export function createGallery({ container, projects, works = projects, manager, 
       }
       intro.dur = dur
       intro.playing = true
+    },
+    /** Walk in on a link to one work: through the main door, the view dips, and you're at it. Emits 'arrived'. */
+    playIntroTo(pi, dur = 1.5) {
+      setFoyerHover(null)
+      const slot = projects[pi] && [pi, pi - N].reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a))
+      if (reducedMotion) {
+        offset = target = slot
+        intro.u = 1
+        setTimeout(() => emit('arrived', pi))
+        return
+      }
+      sideEntry = {
+        slot,
+        arrive: pi,
+        t: 0,
+        walk: dur,
+        from: camPos.clone(),
+        lookFrom: camLook.clone(),
+        to: door.localToWorld(new THREE.Vector3(0, EYE, 0.4)),
+        lookTo: door.localToWorld(new THREE.Vector3(0, EYE + 0.15, -6)),
+      }
     },
     /** Fade back in from a held dip (after a side door that doesn't lead into the hall). */
     reveal() {
