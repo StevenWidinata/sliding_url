@@ -206,6 +206,7 @@ export function createDetail({ projects, gallery, hud, reducedMotion }) {
     root.classList.add('is-open')
     stage.classList.add('is-faded')
     document.documentElement.classList.add('detail-open')
+    gallery.setCovered?.(true, 'detail')
 
     // 1) glide to the centre and hold, like the reel
     const mid = midRect()
@@ -254,6 +255,7 @@ export function createDetail({ projects, gallery, hud, reducedMotion }) {
     root.classList.remove('is-revealed')
     await wait(reducedMotion ? 0 : 180)
 
+    gallery.setCovered?.(false, 'detail')
     stage.classList.remove('is-faded')
     root.classList.add('is-closing')
     const end = returnRect ? returnRect(current) : gallery.centerRect()

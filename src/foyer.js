@@ -7,13 +7,13 @@
 // A rope line, chandeliers and a polished floor.
 // Everything is drawn in the door's local space: x along the wall, y up, z out toward the visitor.
 import * as THREE from 'three'
-import { Reflector } from 'three/addons/objects/Reflector.js'
 import { Font } from 'three/addons/loaders/FontLoader.js'
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js'
 import titleFont from './fonts/gentilis-title.json'
 import { canvasTexture, spillTexture } from './materials.js'
 import { lit, matte, roomEnvironment } from './pbr.js'
 import { mergeStill, UNREFLECTED } from './merge.js'
+import { createMirror } from './mirror.js'
 import { skyMaterial, archPoints, archWindow, moonShaft } from './foyerSky.js'
 import { chandelier, column, urn, runner, coffers } from './foyerDecor.js'
 import { arenaStation } from './foyerWings.js'
@@ -146,20 +146,13 @@ export function createFoyer({ door, works, wings, posterOf, renderer, manager, l
   const floorZ = WALL_Z + DEPTH / 2
   let reflector = null
   if (!lowPower) {
-    reflector = new Reflector(new THREE.PlaneGeometry(HALF_W * 2, DEPTH), {
+    reflector = createMirror(new THREE.PlaneGeometry(HALF_W * 2, DEPTH), {
       textureWidth: 768,
       textureHeight: 480,
-      multisample: 0,
       color: 0x9a9a9a,
     })
     reflector.rotation.x = -Math.PI / 2
     add(reflector, 0, -0.003, floorZ)
-    // the view drifts slowly here, so every other frame is enough for the mirror
-    const mirror = reflector.onBeforeRender
-    let turn = 0
-    reflector.onBeforeRender = function (...args) {
-      if (turn++ % 2 === 0) mirror.apply(this, args)
-    }
   }
   const FLOOR_SOLID = 0.5 // how much of the stone shows over its reflection
   const floor = new THREE.Mesh(
@@ -265,7 +258,7 @@ export function createFoyer({ door, works, wings, posterOf, renderer, manager, l
   // ---------- cornice along the top of the wall, coffered ceiling ----------
   add(new THREE.Mesh(new THREE.BoxGeometry(HALF_W * 2, 0.3, 0.34), marbleStone), 0, HEIGHT - 0.15, WALL_Z + 0.17)
   // dentils under the cornice
-  const dentils = new THREE.InstancedMesh(new THREE.BoxGeometry(0.11, 0.13, 0.12), marbleStone, 100)
+  const dentils = new THREE.InstancedMesh(new THREE.BoxGeometry(0.11, 0.13, 0.12), matte({ color: 0xf2eee6 }, 0.75), 100)
   const step = new THREE.Matrix4()
   for (let i = 0; i < 100; i++) dentils.setMatrixAt(i, step.makeTranslation(-HALF_W + 0.1 + i * 0.2, HEIGHT - 0.37, WALL_Z + 0.07))
   add(dentils, 0, 0, 0)
@@ -392,9 +385,36 @@ export function createFoyer({ door, works, wings, posterOf, renderer, manager, l
   mergeStill(foyer, [piece.root])
   mergeStill(piece.root, [piece.carousel, piece.tv])
 
+  // the order solid things are drawn in. The walls and the sky are the dearest to shade, so whatever
+  // stands in front of them goes first and they only fill what's left.
+  const solids = []
+  foyer.traverse((o) => {
+    if (o.isMesh && !o.isReflector && !o.material.transparent && !o.renderOrder) solids.push([o, o.material === plaster || o.material === sky || o.material === roof ? 1 : 0])
+  })
+  // hiding a light would make three rebuild every shader, so none may sit inside what gets hidden
+  const lights = []
+  foyer.traverse((o) => o.isLight && lights.push(o))
+  for (const l of lights) if (l.parent !== foyer) foyer.attach(l)
+  const scenery = foyer.children.filter((o) => !o.isLight)
+
   let hovered = null
   let time = 0
+  let shown = true
   return {
+    /** Draw the foyer before the hall (standing in it), or after (looking back at it through the door). */
+    setNear(near) {
+      for (const [o, late] of solids) o.renderOrder = (near ? -2 : 1) + late
+    },
+    /** Skip the foyer while no part of it can be seen. */
+    setShown(v) {
+      if (v === shown) return
+      shown = v
+      for (const o of scenery) o.visible = v
+      if (reflector) reflector.visible = false // update() brings it back
+    },
+    get mirror() {
+      return reflector
+    },
     /** What can be picked: the doors (userData.wing) and the centerpiece's works (userData.wing and .slug). */
     hitTargets,
     /** Where each side door stands, in the door's local space: its centre, its threshold, the alcove's back wall,

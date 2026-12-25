@@ -157,6 +157,7 @@ export function createArenaSky({ host, folders, tag, reducedMotion, lowPower, so
   } catch {
     return null
   }
+  renderer.debug.checkShaderErrors = import.meta.env.DEV // asking the driver for its log stalls the page
   const canvas = renderer.domElement
   canvas.className = 'arena__sky'
   canvas.setAttribute('aria-hidden', 'true')

@@ -24,7 +24,7 @@ A 3D museum that doubles as a directory of all my projects. Walk through a doorw
 - **Day / night** themes (remembered; `T` toggles).
 - **Generative soundtrack**: original ambient music synthesised live with the Web Audio API, so there's no copyright to worry about (`M` mutes).
 - **Tilt to look** on phones.
-- Respects `prefers-reduced-motion`, and drops the floor reflection and resolution automatically on slow GPUs.
+- Respects `prefers-reduced-motion`, and on slow GPUs softens the floor reflection first, then the resolution, and only then drops the reflection. What you cannot see (the far side of the ring, the foyer from the hall, the hall behind an open page) is not drawn.
 
 ## Run
 

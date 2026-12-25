@@ -143,7 +143,9 @@ export function createNameplates({ gallery, projects }) {
   const right = new THREE.Vector3()
   function tick() {
     requestAnimationFrame(tick)
+    if (gallery.isCovered) return
     for (const { plate, tex } of plates) {
+      if (!plate.parent.visible) continue // round the curve
       plate.getWorldPosition(here)
       toCam.copy(camera.position).sub(here)
       if (toCam.lengthSq() > 400) continue

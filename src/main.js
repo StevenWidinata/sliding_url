@@ -49,6 +49,8 @@ const intro = createIntro({
   onReady: () => {
     introReady = true
     foyerTarget?.setFoyerPickable(true)
+    // phones want the sound set up inside the tap itself
+    if (matchMedia('(pointer: fine)').matches) (window.requestIdleCallback || setTimeout)(() => audio.prepare(), { timeout: 1200 })
   },
 })
 

@@ -193,12 +193,20 @@ export function createAudio() {
   const notify = () => listeners.forEach((fn) => fn(muted))
 
   return {
+    /** Set everything up ahead of time, silent: opening the audio device can hold the page up for a moment. */
+    prepare() {
+      try {
+        if (!ctx) build()
+      } catch {
+        ctx = null // start() tries again
+      }
+    },
     /** Must be called from a user gesture (the Enter button). */
     start() {
       if (started) return
       started = true
       try {
-        build()
+        if (!ctx) build()
       } catch {
         return
       }

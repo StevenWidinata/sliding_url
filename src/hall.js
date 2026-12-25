@@ -252,6 +252,9 @@ export function createHall({ scene, RI, RO, slots, step, doorGap, shadowMap }) {
   const stone = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })
   const props = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })
   const iron = new THREE.MeshBasicMaterial()
+  // three re-checks a material's shader whenever it goes from plain to instanced meshes, so those have their own
+  const stoneRing = stone.clone()
+  const ironRing = iron.clone()
   const open = [doorGap / 2, TAU - doorGap] // everything on the outer wall below the cornice leaves the doorway free
 
   // ---------- walls ----------
@@ -324,19 +327,17 @@ export function createHall({ scene, RI, RO, slots, step, doorGap, shadowMap }) {
     )
   }
   const spin = new THREE.Matrix4()
+  const round = [] // what repeats round the ring: { m, at: [[angle, matrix]] }, drawn only where you can see it (see lookFrom)
   const ring = (geo, mat, angles) => {
     const m = new THREE.InstancedMesh(geo, mat, angles.length)
-    angles.forEach((th, i) => {
-      spin.makeRotationY(th - Math.PI / 2).setPosition(RC * Math.sin(th), 0, RC * Math.cos(th))
-      m.setMatrixAt(i, spin)
-    })
+    round.push({ m, at: angles.map((th) => [th, spin.makeRotationY(th - Math.PI / 2).setPosition(RC * Math.sin(th), 0, RC * Math.cos(th)).clone()]) })
     m.frustumCulled = false
     scene.add(m)
     return m
   }
   const every = (n, f) => Array.from({ length: n }, (_, i) => f(i))
-  ring(mergeGeometries(ribParts), stone, every(slots, (i) => (i + 0.5) * step))
-  ring(slice(archShape(-0.01, -0.07, COVE), 0.05), iron, every(slots * 3, (i) => (Math.floor(i / 3) + ((i % 3) - 1) * 0.25) * step))
+  ring(mergeGeometries(ribParts), stoneRing, every(slots, (i) => (i + 0.5) * step))
+  ring(slice(archShape(-0.01, -0.07, COVE), 0.05), ironRing, every(slots * 3, (i) => (Math.floor(i / 3) + ((i % 3) - 1) * 0.25) * step))
 
   // ---------- floor: diamonds of marble that follow the curve ----------
   const floorGeo = new THREE.RingGeometry(RI, RO, 360, 6)
@@ -373,15 +374,17 @@ export function createHall({ scene, RI, RO, slots, step, doorGap, shadowMap }) {
   kinds.forEach((geo, k) => {
     const mine = spots.filter((i) => i % 3 === k)
     const m = new THREE.InstancedMesh(geo, props, mine.length)
-    mine.forEach((i, n) => {
+    const at = []
+    mine.forEach((i) => {
       const outer = i % 2 === 0 // works alternate walls, so this alternates the other way
       const r = outer ? RO - 0.62 : RI + 0.62
       const th = i * step
       place.makeRotationY(th + (outer ? Math.PI / 2 : -Math.PI / 2)).setPosition(r * Math.sin(th), 0, r * Math.cos(th))
-      m.setMatrixAt(n, place)
+      at.push([th, place.clone()])
       const [along, deep] = k === 1 ? [3.6, 1.7] : [1.7, 1.7]
       shadows.push(flat(along, deep, r, th, 0.006))
     })
+    round.push({ m, at })
     m.frustumCulled = false
     scene.add(m)
   })
@@ -396,13 +399,27 @@ export function createHall({ scene, RI, RO, slots, step, doorGap, shadowMap }) {
     setPalette(c, n) {
       wallMat.color.copy(c.wall)
       stone.color.copy(c.stone)
+      stoneRing.color.copy(c.stone)
       props.color.copy(c.props)
       iron.color.copy(c.iron)
+      ironRing.color.copy(c.iron)
       sky.uniforms.haze.value.copy(c.bg)
       sky.uniforms.day.value = n.day
       patchMat.color.copy(c.sun)
       patchMat.opacity = n.patch
       shadowMat.opacity = n.shadow * 1.3
+    },
+    /** Draw the ribs, trees and benches within `reach` of an angle; the inner wall hides the rest of the ring. */
+    lookFrom(angle, reach) {
+      for (const { m, at } of round) {
+        let n = 0
+        for (const [th, matrix] of at) {
+          const d = Math.abs(th - angle) % TAU
+          if (Math.min(d, TAU - d) <= reach) m.setMatrixAt(n++, matrix)
+        }
+        m.count = n
+        m.instanceMatrix.needsUpdate = true
+      }
     },
     setTime(t) {
       sky.uniforms.time.value = t

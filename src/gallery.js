@@ -2,12 +2,13 @@
 // inner and outer walls, and a dark foyer outside a doorway in the outer wall.
 // Everything uses unlit materials + baked shading so it stays fast on phones.
 import * as THREE from 'three'
-import { Reflector } from 'three/addons/objects/Reflector.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { createPosterTextures, POSTER_ASPECT } from './posters.js'
 import { shade, shadowTexture, poolTexture, beamTexture, dotTexture } from './materials.js'
 import { createHall, SPRING } from './hall.js'
 import { createFoyer } from './foyer.js'
 import { UNREFLECTED } from './merge.js'
+import { createMirror } from './mirror.js'
 import { createArchways } from './archways.js'
 import { WINGS } from './projects.js'
 
@@ -81,6 +82,7 @@ export function createGallery({ container, projects, works = projects, manager, 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, lowPower ? 1.5 : 2))
   renderer.outputColorSpace = THREE.SRGBColorSpace
+  renderer.debug.checkShaderErrors = import.meta.env.DEV // asking the driver for its log stalls the page
   // the foyer's shadows: nothing that casts one moves, so they're only drawn when asked for
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
@@ -95,6 +97,7 @@ export function createGallery({ container, projects, works = projects, manager, 
   container.appendChild(veilEl)
 
   const scene = new THREE.Scene()
+  scene.matrixWorldAutoUpdate = false // once a frame is enough: the mirrors draw the same scene again
   scene.fog = new THREE.Fog(0xffffff, 12, 50)
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 200)
   camera.layers.enable(UNREFLECTED)
@@ -109,21 +112,14 @@ export function createGallery({ container, projects, works = projects, manager, 
 
   let reflector = null
   if (!lowPower) {
-    reflector = new Reflector(new THREE.RingGeometry(RI, RO, 256, 1), {
+    reflector = createMirror(new THREE.RingGeometry(RI, RO, 256, 1), {
       textureWidth: 1024,
       textureHeight: 1024,
-      multisample: 0,
       color: 0x8a8a8a,
     })
     reflector.rotation.x = -Math.PI / 2
     reflector.position.y = -0.002
     scene.add(reflector)
-    // the floor only shows a little of it, so every other frame is enough for the mirror
-    const mirror = reflector.onBeforeRender
-    let turn = 0
-    reflector.onBeforeRender = function (...args) {
-      if (turn++ % 2 === 0) mirror.apply(this, args)
-    }
   }
   const floorMat = new THREE.MeshBasicMaterial({
     map: hall.floorTexture(), vertexColors: true, transparent: !!reflector, depthWrite: false,
@@ -189,7 +185,10 @@ export function createGallery({ container, projects, works = projects, manager, 
   // picture light: a brass bar on two arms, glowing underneath
   const LAMP_W = FRAME_W * 0.6
   const lampBarGeo = new THREE.CylinderGeometry(0.034, 0.034, LAMP_W, 16).rotateZ(Math.PI / 2)
-  const lampArmGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.34, 8)
+  const lampGeo = mergeGeometries([
+    lampBarGeo,
+    ...[-1, 1].map((s) => new THREE.CylinderGeometry(0.011, 0.011, 0.34, 8).rotateX(Math.atan2(0.32, 0.17)).translate(s * LAMP_W * 0.3, -0.085, -0.16)),
+  ])
   const lampGlowGeo = new THREE.PlaneGeometry(LAMP_W * 0.94, 0.045)
   const PANEL_W = OUT_W + 1.5
   const PANEL_Y0 = 0.55
@@ -250,13 +249,7 @@ export function createGallery({ container, projects, works = projects, manager, 
 
     const lamp = new THREE.Group()
     lamp.position.set(0, OUT_H / 2 + 0.17, 0.32)
-    lamp.add(new THREE.Mesh(lampBarGeo, brassMat))
-    for (const x of [-LAMP_W * 0.3, LAMP_W * 0.3]) {
-      const arm = new THREE.Mesh(lampArmGeo, brassMat)
-      arm.position.set(x, -0.085, -0.16)
-      arm.rotation.x = Math.atan2(0.32, 0.17)
-      lamp.add(arm)
-    }
+    lamp.add(new THREE.Mesh(lampGeo, brassMat))
     const glow = new THREE.Mesh(lampGlowGeo, lampGlowMat)
     glow.rotation.x = Math.PI / 2
     glow.position.y = -0.035
@@ -300,6 +293,7 @@ export function createGallery({ container, projects, works = projects, manager, 
     const th = (s + 0.5) * STEP
     const m = new THREE.MeshBasicMaterial({
       color: 0xffffff, map: beamMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      forceSinglePass: true, // it's flat: drawing its back and front separately changes nothing
     })
     const p = new THREE.Mesh(shaftGeo, m)
     onRing(RC, th, HALL_H * 0.5, p.position)
@@ -445,6 +439,7 @@ export function createGallery({ container, projects, works = projects, manager, 
   let viewOut = 4
   let lean = 0 // narrow screens turn toward the current work
   let closeDist = 3 // distance when standing in front of a work
+  let mirrorScale = 0.5
   let slotPx = 300 // pointer pixels per work (for drag)
   function layout() {
     width = container.clientWidth || window.innerWidth
@@ -467,7 +462,7 @@ export function createGallery({ container, projects, works = projects, manager, 
     slotPx = THREE.MathUtils.clamp(Math.min(width, height) * 0.55, 160, 480)
     camera.updateProjectionMatrix()
     if (reflector) {
-      const pr = renderer.getPixelRatio() * 0.5
+      const pr = renderer.getPixelRatio() * mirrorScale
       reflector.getRenderTarget().setSize(Math.round(width * pr), Math.round(height * pr))
     }
   }
@@ -726,13 +721,26 @@ export function createGallery({ container, projects, works = projects, manager, 
   // ---------- loop ----------
   const clock = new THREE.Clock()
   let running = true
-  let covered = 0 // when something else fills the screen: the time to stop drawing at
+  const covers = new Set() // what fills the screen over the hall
+  let covered = 0 // the time to stop drawing at
+  // the foyer can only be seen from the hall through the doorway (or its reflection in the floor)
+  const doorway = new THREE.Box3()
+  for (const s of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) doorway.expandByPoint(door.localToWorld(new THREE.Vector3(s * (DOOR_W / 2 + 0.3), y * (DOOR_H + 0.3), z)))
+  const viewFrustum = new THREE.Frustum()
+  const viewMatrix = new THREE.Matrix4()
+  function seesFoyer() {
+    if (intro.u < 1) return true
+    const round = Math.abs(mod(offset + SLOTS / 2, SLOTS) - SLOTS / 2)
+    if (round > VISIBLE + 1) return false
+    camera.updateMatrixWorld()
+    return viewFrustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsBox(doorway)
+  }
   let time = 0
 
+  let foyerNear = null
   function frame() {
     if (!running) return
     requestAnimationFrame(frame)
-    if (covered && performance.now() > covered) return void clock.getDelta()
     const rawDt = Math.min(clock.getDelta(), 0.25) // real time, for tweens (stays correct at low fps)
     const dt = Math.min(rawDt, 0.05) // clamped, for spring/easing stability
     const now = performance.now()
@@ -764,6 +772,7 @@ export function createGallery({ container, projects, works = projects, manager, 
       }
     }
     stepTheme(rawDt)
+    const drawing = !(covered && now > covered) // the walk goes on under a page that hides it, unseen
     foyer.update(rawDt, intro.u < 1)
     if (!reducedMotion) hall.setTime(time)
     // from outside, the hall's own mirrored floor is a sliver through the door: not worth drawing the scene again for
@@ -779,8 +788,13 @@ export function createGallery({ container, projects, works = projects, manager, 
         reflector.visible = !outside
         floorMat.opacity = outside ? 1 : cur.n.floorOverlay
       }
+      hall.lookFrom(centerSlot * STEP, (VISIBLE + 1) * STEP)
+      shafts.forEach((p, s) => {
+        const d = mod(s - centerSlot, SLOTS)
+        p.visible = Math.min(d, SLOTS - d) <= VISIBLE + 1
+      })
       if (outside) for (const o of behindWall) o.visible = false
-      else for (const o of behindWall) if (!hungSet.has(o)) o.visible = true
+      else for (const o of behindWall) if (!hungSet.has(o) && !shafts.includes(o)) o.visible = true
     }
     if (intro.playing && intro.u < 1) intro.u = Math.min(1, intro.u + rawDt / intro.dur)
 
@@ -847,6 +861,7 @@ export function createGallery({ container, projects, works = projects, manager, 
     camera.rotateY((leanNow - lag + tilt.yaw) * free)
     camera.rotateX(tilt.pitch * free)
 
+    if (!drawing) return
     // light shafts fade as you walk through them
     for (const p of shafts) {
       p.material.opacity = cur.n.shaft * smooth(1.2, 6, p.position.distanceTo(camPos))
@@ -864,16 +879,52 @@ export function createGallery({ container, projects, works = projects, manager, 
     }
     dustGeo.attributes.position.needsUpdate = true
 
+    adaptQuality(rawDt) // before drawing: a change of size clears the canvas
+    const near = intro.u < 0.5
+    if (near !== foyerNear) foyer.setNear((foyerNear = near))
+    foyer.setShown(seesFoyer())
+    scene.updateMatrixWorld()
     renderer.render(scene, camera)
-    adaptQuality(rawDt)
   }
 
-  // adaptive quality: if the device struggles, drop the floor reflection, then resolution
+  // get the hall ready while the visitor stands in the foyer, a little at a time, so that nothing has
+  // to be uploaded or compiled on the way in
+  let warm = false
+  async function warmUp() {
+    const pause = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 200 }) : setTimeout(r, 30)))
+    try {
+      await renderer.compileAsync(scene, camera)
+      for (const tex of posterTextures) {
+        await pause()
+        for (let i = 0; i < 40 && !tex.image; i++) await new Promise((r) => setTimeout(r, 100)) // still downloading
+        if (tex.image) renderer.initTexture(tex)
+      }
+    } finally {
+      warm = true
+    }
+  }
+
+  // adaptive quality: if the device struggles, take what shows least first: a softer reflection, then
+  // a little resolution, and only then the reflection itself
   let perfFrames = 0
   let perfTime = 0
   let perfLevel = 0
+  let inHall = false
+  const fullRatio = renderer.getPixelRatio()
   function adaptQuality(dt) {
-    if (perfLevel >= 2 || document.hidden) return
+    if (inHall !== intro.u >= 1) {
+      // the hall is far lighter to draw than the foyer, so it starts again at full quality
+      inHall = !inHall
+      perfFrames = perfTime = 0
+      if (perfLevel === 1 || perfLevel === 2) {
+        perfLevel = 0
+        for (const m of [reflector, foyer.mirror]) if (m) m.every = 2
+        mirrorScale = 0.5
+        renderer.setPixelRatio(fullRatio)
+        layout()
+      }
+    }
+    if (!warm || perfLevel >= 4 || document.hidden) return
     // gaps this long mean the browser is throttling us (background/occluded window), not a slow GPU
     if (dt > 0.2) {
       perfFrames = 0
@@ -886,9 +937,16 @@ export function createGallery({ container, projects, works = projects, manager, 
     const avg = perfTime / perfFrames
     perfFrames = 0
     perfTime = 0
-    if (avg < 1 / 40) return
+    if (avg < (perfLevel < 2 ? 1 / 50 : 1 / 36)) return // the first two steps hardly show, so they come early
     perfLevel++
-    if (perfLevel === 1 && (reflector || foyer.hasReflection)) {
+    if (perfLevel === 1) {
+      for (const m of [reflector, foyer.mirror]) if (m) m.every = 3
+      mirrorScale = 0.36
+      layout()
+    } else if (perfLevel === 2) {
+      renderer.setPixelRatio(Math.max(1, renderer.getPixelRatio() * 0.85))
+      layout()
+    } else if (perfLevel === 3 && (reflector || foyer.hasReflection)) {
       if (reflector) {
         scene.remove(reflector)
         reflector.dispose()
@@ -898,7 +956,7 @@ export function createGallery({ container, projects, works = projects, manager, 
       }
       foyer.dropReflection()
     } else {
-      perfLevel = 2
+      perfLevel = 4
       renderer.setPixelRatio(1)
       layout()
     }
@@ -925,14 +983,22 @@ export function createGallery({ container, projects, works = projects, manager, 
       layout()
       clock.start()
       frame()
+      warmUp().catch(() => {}) // only a head start: whatever is missing is made when it's first drawn
     },
     stop() {
       running = false
     },
     setTheme,
     /** Stop drawing while something opaque covers the whole screen (once it has faded in). */
-    setCovered(v) {
-      covered = v ? performance.now() + 600 : 0
+    setCovered(v, by = 'arena') {
+      const was = covers.size
+      if (v) covers.add(by)
+      else covers.delete(by)
+      if (!covers.size) covered = 0
+      else if (!was) covered = performance.now() + 900
+    },
+    get isCovered() {
+      return covers.size > 0 && performance.now() > covered
     },
     next: () => goTo(1),
     prev: () => goTo(-1),
@@ -1044,6 +1110,7 @@ export function createGallery({ container, projects, works = projects, manager, 
     centerRect() {
       const sl = slots[mod(Math.round(offset), SLOTS)]
       sl.poster.updateWorldMatrix(true, false)
+      camera.updateMatrixWorld() // it may have moved unseen, under a page
       const rect = canvas.getBoundingClientRect()
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
       for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {

@@ -89,7 +89,7 @@ export function chandelier({ brass, ceilingY, drop = 1.5, scale = 1 }) {
   g.add(ball)
 
   const dropGeo = new THREE.OctahedronGeometry(0.028 * s).scale(1, 1.8, 1)
-  const inst = new THREE.InstancedMesh(dropGeo, crystal, drops.length)
+  const inst = new THREE.InstancedMesh(dropGeo, crystal.clone(), drops.length)
   const m = new THREE.Matrix4()
   const q = new THREE.Quaternion()
   const v = new THREE.Vector3()

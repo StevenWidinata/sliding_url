@@ -11,6 +11,13 @@ export function createLiving({ gallery, detail, projects, reducedMotion }) {
   let active = -1
   let timer = null
 
+  /** Put a picture in a work's frame. Stills and recordings decode their colour differently, so the shader changes too. */
+  function show(pi, tex) {
+    if (posterMats[pi].map === tex) return
+    posterMats[pi].map = tex
+    posterMats[pi].needsUpdate = true
+  }
+
   function entry(pi) {
     if (!enabled || !projects[pi].url) return null
     if (entries.has(pi)) return entries.get(pi)
@@ -30,14 +37,18 @@ export function createLiving({ gallery, detail, projects, reducedMotion }) {
     const ctx2d = canvas.getContext('2d')
     const tex = new THREE.CanvasTexture(canvas)
     tex.colorSpace = THREE.SRGBColorSpace
+    // Have three treat it as a video: it then uploads plain RGBA and converts the colour in the shader.
+    // Filling an sRGB texture instead took integrated GPUs 14 ms a frame rather than 3.
+    tex.isVideoTexture = true
+    tex.update = () => {}
     const e = { v, tex, ready: false, failed: false }
     const copyFrame = () => {
-      if (!v.paused && !v.ended) {
+      if (!v.paused && !v.ended && !gallery.isCovered) {
         ctx2d.drawImage(v, 0, 0, canvas.width, canvas.height)
         tex.needsUpdate = true
         if (!e.ready) {
           e.ready = true
-          if (active === pi) posterMats[pi].map = tex
+          if (active === pi) show(pi, tex)
         }
       }
       schedule()
@@ -53,7 +64,7 @@ export function createLiving({ gallery, detail, projects, reducedMotion }) {
     })
     v.addEventListener('error', () => {
       e.failed = true
-      posterMats[pi].map = posterTextures[pi]
+      show(pi, posterTextures[pi])
     })
     entries.set(pi, e)
     return e
@@ -63,7 +74,7 @@ export function createLiving({ gallery, detail, projects, reducedMotion }) {
     const e = entries.get(pi)
     if (!e) return
     e.v.pause()
-    posterMats[pi].map = posterTextures[pi]
+    show(pi, posterTextures[pi])
   }
 
   function activate(pi) {
@@ -76,7 +87,7 @@ export function createLiving({ gallery, detail, projects, reducedMotion }) {
       if (active !== pi) return
       const e = entry(pi)
       if (!e || e.failed) return
-      if (e.ready) posterMats[pi].map = e.tex
+      if (e.ready) show(pi, e.tex)
       e.v.play().catch(() => {})
     }, 380)
   }

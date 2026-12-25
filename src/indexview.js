@@ -333,6 +333,7 @@ export function createIndexView({ projects, competitions = [], gallery, hud, get
     showHere()
     root.classList.add('is-open')
     document.documentElement.classList.add('index-open')
+    gallery.setCovered?.(true, 'index')
     gallery.setInteractive(false)
     hud.setVisible(false)
     listeners.forEach((fn) => fn(true))
@@ -345,6 +346,7 @@ export function createIndexView({ projects, competitions = [], gallery, hud, get
     isOpen = false
     root.classList.remove('is-open')
     document.documentElement.classList.remove('index-open')
+    gallery.setCovered?.(false, 'index')
     gallery.setInteractive(true)
     hud.setVisible(true)
     listeners.forEach((fn) => fn(false))
