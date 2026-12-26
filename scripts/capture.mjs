@@ -2,8 +2,8 @@
 // Usage: npm run capture            (all live projects)
 //        npm run capture recallzy   (only the given slugs)
 import { chromium } from 'playwright'
-import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { homedir, tmpdir } from 'node:os'
 import { allWorks as projects } from '../src/projects.js'
@@ -22,6 +22,13 @@ function findFfmpeg() {
   return exe ? join(root, dir, exe) : null
 }
 
+/** Seconds in a recording, read from what ffmpeg says about it. */
+function videoLength(ffmpeg, file) {
+  const said = spawnSync(ffmpeg, ['-i', file], { encoding: 'utf8' }).stderr
+  const m = said.match(/Duration: (\d+):(\d+):([\d.]+)/)
+  return m ? +m[1] * 3600 + +m[2] * 60 + +m[3] : 0
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 // Per-site steps that run after the page loads, so the poster shows the app doing its job
@@ -32,7 +39,8 @@ const STEPS = {
     await sleep(6500)
   },
   async trasher(page) {
-    // wait for the 30 MB model, then scan a can so the poster shows a result
+    // past the welcome window, wait for the 30 MB model, then scan a can so the poster shows a result
+    await page.getByRole('button', { name: /start the camera/i }).click()
     await page.locator('.tv-screen[data-phase="detecting"]').waitFor({ timeout: 120000 })
     await page.waitForFunction(() => /CPU|GPU/.test(document.querySelector('.hud-tr')?.textContent ?? ''), null, { timeout: 120000 })
     await page.evaluate(() => window.__showItem(true))
@@ -60,6 +68,7 @@ const STEPS = {
     await page.click('button[type=submit]')
     await page.waitForURL(/dashboard/, { timeout: 60000 })
     await page.waitForLoadState('networkidle').catch(() => {})
+    await page.getByText(/opening your courses/i).waitFor({ state: 'hidden', timeout: 60000 })
     await sleep(2500)
   },
 }
@@ -126,6 +135,7 @@ try {
 async function smoothScroll(page, seconds) {
   // Glide down over most of the clip, then ease back up, so the loop is roughly seamless.
   await page.evaluate(async (ms) => {
+    document.documentElement.style.scrollBehavior = 'auto' // a site's own smooth scrolling would fight the steps
     const max = Math.max(0, document.documentElement.scrollHeight - innerHeight)
     const dist = Math.min(max, innerHeight * 1.6)
     const ease = (t) => 0.5 - Math.cos(Math.PI * t) / 2
@@ -149,8 +159,8 @@ async function captureOne(browser, project, ffmpeg) {
     deviceScaleFactor: 1,
     recordVideo: { dir: tmp, size: VIEW },
   })
-  const t0 = Date.now()
   const page = await context.newPage()
+  const t0 = Date.now() // the recording starts with the page, which can take a while to open
   if (SETUP[project.slug]) await SETUP[project.slug](page)
   try {
     await page.goto(project.url, { waitUntil: 'networkidle', timeout: 45000 })
@@ -169,14 +179,19 @@ async function captureOne(browser, project, ffmpeg) {
   const raw = await video.path()
 
   if (ffmpeg) {
-    const out = join(OUT, `${project.slug}.webm`)
-    rmSync(out, { force: true })
+    // on a busy computer the recording runs behind the clock: never start the clip too late to fill it
+    const length = videoLength(ffmpeg, raw)
+    if (length < CLIP_SECONDS) throw new Error(`the recording is only ${length} s long`)
+    const start = Math.min(startOffset, length - CLIP_SECONDS)
+    if (startOffset - start > 0.3) process.stdout.write(`(recording ${(startOffset - start).toFixed(1)} s behind) `)
+    const out = join(tmp, 'clip.webm') // the old recording stays until the new one is whole
     execFileSync(ffmpeg, [
       '-y', '-loglevel', 'error',
-      '-ss', startOffset.toFixed(2), '-i', raw, '-t', String(CLIP_SECONDS),
+      '-ss', start.toFixed(2), '-i', raw, '-t', String(CLIP_SECONDS),
       '-vf', 'scale=960:-2', '-an', '-c:v', 'libvpx-vp9', '-b:v', '700k', '-deadline', 'good', '-cpu-used', '4', '-row-mt', '1',
       out,
     ])
+    copyFileSync(out, join(OUT, `${project.slug}.webm`))
   } else {
     renameSync(raw, join(OUT, `${project.slug}.webm`))
   }
