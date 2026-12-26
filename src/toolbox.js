@@ -28,6 +28,7 @@ export function createToolbox({ works, wing, reducedMotion, lowPower = false, so
   root.setAttribute('role', 'dialog')
   root.setAttribute('aria-modal', 'true')
   root.setAttribute('aria-labelledby', 'toolbox-title')
+  root.tabIndex = -1
   root.hidden = true
   root.innerHTML = `
     <div class="toolbox__room">
@@ -229,8 +230,8 @@ export function createToolbox({ works, wing, reducedMotion, lowPower = false, so
   }
 
   // ---------- open / close ----------
-  /** Stand at the machine; with a slug, that project is sold straight away. */
-  function open(slug = null) {
+  /** Stand at the machine; with a slug, that project is sold straight away. `walked`: you came up to it in the foyer. */
+  function open(slug = null, { walked = false } = {}) {
     const first = !isOpen
     if (first) {
       isOpen = true
@@ -239,9 +240,9 @@ export function createToolbox({ works, wing, reducedMotion, lowPower = false, so
       root.getBoundingClientRect()
       root.classList.add('is-open')
       if (scene === undefined) makeScene()
-      scene?.start()
+      scene?.start(walked)
       onOpen()
-      sound('tubes')
+      if (!walked) sound('tubes')
       syncHash()
     }
     const i = slug ? at.findIndex((p) => p && p.slug === slug) : -1
@@ -249,9 +250,9 @@ export function createToolbox({ works, wing, reducedMotion, lowPower = false, so
       if (current === i) return
       if (current >= 0) putBack(false)
       // let the lights come on before the first sale
-      setTimeout(() => isOpen && buy(i, !first), first && !reducedMotion ? 900 : 0)
+      setTimeout(() => isOpen && buy(i, !first), first && !reducedMotion ? (walked ? 450 : 900) : 0)
     }
-    if (first) slots.find((b) => b.tabIndex === 0)?.focus({ preventScroll: true })
+    if (first) root.focus({ preventScroll: true }) // the arrow keys and Tab go to the slots from here
   }
 
   function close() {
@@ -323,6 +324,10 @@ export function createToolbox({ works, wing, reducedMotion, lowPower = false, so
       if (plain && e.key === 'Backspace' && current < 0) return press('clear')
       const i = slots.indexOf(document.activeElement)
       const move = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 3, ArrowUp: -3 }[e.key]
+      if (move && document.activeElement === root && current < 0) {
+        e.preventDefault()
+        return focusSlot(slots.findIndex((b) => b.tabIndex === 0))
+      }
       if (i >= 0 && move) {
         e.preventDefault()
         const to = i + move

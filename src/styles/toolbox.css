@@ -52,6 +52,10 @@
   outline-offset: 2px;
 }
 
+.toolbox:focus {
+  outline: none;
+}
+
 .toolbox__room {
   position: absolute;
   inset: 0;

@@ -2,8 +2,9 @@
 // looking out on a moonlit sea (see foyerSky.js), lit for real by the moon, the chandeliers and the
 // television. A doorway per wing. The main door
 // (the first wing) opens straight into the hall under the show's title; the door on the right opens
-// onto the Arena's computer station (see foyerWings.js); on the left a marble queen carries a TV
-// over a turning carousel of every work (see foyerCenterpiece.js).
+// onto the Arena's computer station (see foyerWings.js); on the left stands the Toolbox's vending
+// machine (see foyerToolbox.js). In the bay beyond it a marble queen carries a TV over a turning
+// carousel of every work (see foyerCenterpiece.js).
 // A rope line, chandeliers and a polished floor.
 // Everything is drawn in the door's local space: x along the wall, y up, z out toward the visitor.
 import * as THREE from 'three'
@@ -17,24 +18,27 @@ import { createMirror } from './mirror.js'
 import { skyMaterial, archPoints, archWindow, moonShaft } from './foyerSky.js'
 import { chandelier, column, urn, runner, coffers } from './foyerDecor.js'
 import { arenaStation } from './foyerWings.js'
+import { toolboxStation, TOOLBOX_HOLE } from './foyerToolbox.js'
 import { centerpiece } from './foyerCenterpiece.js'
 
-const HALF_W = 10
+const HALF_W = 12
 const DEPTH = 14
 const HEIGHT = 7.5
 const WALL_Z = 0.75 // the facade, just outside the hall's outer wall
 
-// the Arena's door to the right of the main door (a shallow alcove), the centerpiece as far to the left
-const SIDE_X = 5.7 // centre of the side door, from the main door
-const PIECE_X = -4.5 // the centerpiece, standing out from the wall
+// a door either side of the main one (the Arena's is a shallow alcove), the centerpiece out beyond the left one
+const SIDE_X = 5.2 // centre of a side door, from the main door
+const PIECE_X = -7.75 // the centerpiece, standing out from the wall
 const PIECE_Z = 2.1
 const SIDE_W = 1.8
 const SIDE_H = 3.1
 const NICHE = 0.72 // how deep the alcove goes: any deeper and it would show through the hall's wall
-// the windows: a tall one behind the centerpiece, a fanlight over the Arena's door
+// the windows: a tall one behind the centerpiece and one to match it, a fanlight over each side door
 const WINDOWS = [
-  { x: -5.6, w: 3.3, sill: 0.62, spring: 3.95, rows: 4 },
-  { x: SIDE_X, w: 2.5, sill: 4.5, spring: 4.62, rows: 1 },
+  { x: -8.9, w: 2.9, sill: 0.62, spring: 4.1, rows: 4 },
+  { x: 8.9, w: 2.9, sill: 0.62, spring: 4.1, rows: 4 },
+  { x: -SIDE_X, w: 2.3, sill: 4.5, spring: 4.62, rows: 1 },
+  { x: SIDE_X, w: 2.3, sill: 4.5, spring: 4.62, rows: 1 },
 ]
 const MOONFALL = new THREE.Vector3(0.4, -0.74, 0.86).normalize() // the way the moonlight falls through them
 
@@ -76,7 +80,7 @@ function drawFrieze(ctx, w, h, text) {
 }
 
 /**
- * @param wings the two wings: the first gets the main door, the second the door on the right.
+ * @param wings the wings: the first gets the main door, the Arena the one on the right, the Toolbox the one on the left.
  * @param works every work, in every wing (the title counts them all)
  * @param posterOf a work's poster texture
  */
@@ -125,15 +129,19 @@ export function createFoyer({ door, works, wings, posterOf, renderer, manager, l
   hole.lineTo(doorW / 2, 0)
   hole.lineTo(-doorW / 2, 0)
   facadeShape.holes.push(hole)
-  // the side door, for the second wing
-  const sides = [{ x: SIDE_X, wing: wings[1] }].filter((d) => d.wing)
-  for (const { x } of sides) {
+  // the side doors
+  const wingOf = (id) => wings.find((w) => w.id === id)
+  const sides = [
+    { x: SIDE_X, wing: wingOf('arena'), w: SIDE_W, h: SIDE_H },
+    { x: -SIDE_X, wing: wingOf('toolbox'), ...TOOLBOX_HOLE },
+  ].filter((d) => d.wing)
+  for (const { x, w, h: top } of sides) {
     const h = new THREE.Path()
-    h.moveTo(x - SIDE_W / 2, 0)
-    h.lineTo(x - SIDE_W / 2, SIDE_H)
-    h.lineTo(x + SIDE_W / 2, SIDE_H)
-    h.lineTo(x + SIDE_W / 2, 0)
-    h.lineTo(x - SIDE_W / 2, 0)
+    h.moveTo(x - w / 2, 0)
+    h.lineTo(x - w / 2, top)
+    h.lineTo(x + w / 2, top)
+    h.lineTo(x + w / 2, 0)
+    h.lineTo(x - w / 2, 0)
     facadeShape.holes.push(h)
   }
   for (const o of WINDOWS) facadeShape.holes.push(new THREE.Path(archPoints(o.x, o.w, o.sill, o.spring)))
@@ -158,7 +166,7 @@ export function createFoyer({ door, works, wings, posterOf, renderer, manager, l
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(HALF_W * 2, DEPTH),
     matte({
-      map: tiled('/models/floor.webp', 4.4, 3.08), normalMap: tiled('/models/floor-normal.webp', 4.4, 3.08, false),
+      map: tiled('/models/floor.webp', 5.28, 3.08), normalMap: tiled('/models/floor-normal.webp', 5.28, 3.08, false),
       color: 0x8494b0, transparent: !!reflector, opacity: reflector ? FLOOR_SOLID : 1,
     }),
   )
@@ -176,7 +184,7 @@ export function createFoyer({ door, works, wings, posterOf, renderer, manager, l
   lid.rotation.x = Math.PI / 2
   add(lid, 0, HEIGHT + 0.05, floorZ + 2)
   // and the hall and the Arena's room keep it out of the doorways
-  for (const [x, w, h] of [[0, doorW + 3, doorH + 1.4], [SIDE_X, SIDE_W + 0.6, SIDE_H + 0.6]]) {
+  for (const [x, w, h] of [[0, doorW + 3, doorH + 1.4], ...sides.map((d) => [d.x, d.w + 0.6, d.h + 0.6])]) {
     const shade = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lid.material)
     shade.castShadow = true
     add(shade, x, h / 2, WALL_Z - NICHE - 0.1)
@@ -197,12 +205,12 @@ export function createFoyer({ door, works, wings, posterOf, renderer, manager, l
   add(moonlight.target, 0, 4, WALL_Z + 2)
   moonlight.castShadow = true
   moonlight.shadow.mapSize.setScalar(lowPower ? 1024 : 2048)
-  Object.assign(moonlight.shadow.camera, { left: -14, right: 11, top: 16, bottom: -10, near: 1, far: 34 })
+  Object.assign(moonlight.shadow.camera, { left: -16, right: 13, top: 16, bottom: -10, near: 1, far: 34 })
   moonlight.shadow.bias = -0.0006
   moonlight.shadow.normalBias = 0.02
   moonlight.shadow.radius = 3
   // a museum spot on the queen, high on the visitor's right
-  const spot = lamp(new THREE.SpotLight(0xffdcae, 120, 16, 0.3, 0.7, 1.9), -0.6, 6.7, WALL_Z + 6.6)
+  const spot = lamp(new THREE.SpotLight(0xffdcae, 120, 16, 0.3, 0.7, 1.9), PIECE_X + 3.9, 6.7, WALL_Z + 6.6)
   add(spot.target, PIECE_X, 2.5, PIECE_Z)
   spot.castShadow = true
   spot.shadow.mapSize.setScalar(lowPower ? 1024 : 2048)
@@ -210,7 +218,7 @@ export function createFoyer({ door, works, wings, posterOf, renderer, manager, l
   spot.shadow.bias = -0.0004
   spot.shadow.normalBias = 0.015
   spot.shadow.radius = 4
-  for (const x of [PIECE_X + 0.9, SIDE_X]) lamp(new THREE.PointLight(0xffc48c, 21, 12, 1.8), x, 5.5, WALL_Z + 2.4)
+  for (const x of [-SIDE_X, SIDE_X]) lamp(new THREE.PointLight(0xffc48c, 21, 12, 1.8), x, 5.5, WALL_Z + 2.4)
   add(new THREE.HemisphereLight(0x7f90b4, 0x4a3626, 0.8), 0, HEIGHT, floorZ)
 
   // ---------- door surround: stone architrave, brass edge, glowing reveal ----------
@@ -258,12 +266,12 @@ export function createFoyer({ door, works, wings, posterOf, renderer, manager, l
   // ---------- cornice along the top of the wall, coffered ceiling ----------
   add(new THREE.Mesh(new THREE.BoxGeometry(HALF_W * 2, 0.3, 0.34), marbleStone), 0, HEIGHT - 0.15, WALL_Z + 0.17)
   // dentils under the cornice
-  const dentils = new THREE.InstancedMesh(new THREE.BoxGeometry(0.11, 0.13, 0.12), matte({ color: 0xf2eee6 }, 0.75), 100)
+  const dentils = new THREE.InstancedMesh(new THREE.BoxGeometry(0.11, 0.13, 0.12), matte({ color: 0xf2eee6 }, 0.75), HALF_W * 10)
   const step = new THREE.Matrix4()
-  for (let i = 0; i < 100; i++) dentils.setMatrixAt(i, step.makeTranslation(-HALF_W + 0.1 + i * 0.2, HEIGHT - 0.37, WALL_Z + 0.07))
+  for (let i = 0; i < HALF_W * 10; i++) dentils.setMatrixAt(i, step.makeTranslation(-HALF_W + 0.1 + i * 0.2, HEIGHT - 0.37, WALL_Z + 0.07))
   add(dentils, 0, 0, 0)
   // pilasters between the bays, and a marble skirting
-  for (const x of [-8.1, -3.35, 3.35, 8.1]) {
+  for (const x of [-10.95, -6.9, -3.35, 3.35, 6.9, 10.95]) {
     for (const [w, h, d, y] of [[0.42, 6.4, 0.09, 3.7], [0.56, 0.5, 0.15, 0.25], [0.54, 0.16, 0.15, 6.86], [0.62, 0.08, 0.2, 6.98]]) add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), marbleStone), x, y, WALL_Z + d / 2)
   }
   add(coffers({ width: HALF_W * 2, depth: DEPTH, y: HEIGHT, brass, wood }), 0, 0, floorZ)
@@ -316,11 +324,11 @@ export function createFoyer({ door, works, wings, posterOf, renderer, manager, l
   doors.push({ wing: wings[0].id, hover: 0, lights: mainWashes.map((m) => [m, m.opacity, m.opacity + 0.25]) })
   hitArea(wings[0], doorW + 0.7, doorH + 0.4, 0, (doorH + 0.4) / 2)
 
-  // ---------- the Arena's door on the right, the centerpiece on the left ----------
-  const side = sides[0]
-  if (side) {
-    const station = arenaStation({
+  // ---------- the Arena's door on the right, the Toolbox's on the left, the centerpiece beyond it ----------
+  for (const side of sides) {
+    const station = (side.wing.id === 'arena' ? arenaStation : toolboxStation)({
       add, thin, basic, additive, wash,
+      marble: marbleStone,
       x: side.x,
       wing: side.wing,
       works: works.filter((p) => p.wing === side.wing.id),
@@ -347,7 +355,6 @@ export function createFoyer({ door, works, wings, posterOf, renderer, manager, l
   })
   hitTargets.push(...piece.hitTargets)
   doors.push({ piece: true, hover: 0, lights: piece.lights })
-  add(chandelier({ brass, ceilingY: HEIGHT - 0.22, drop: 0.9, scale: 1.05 }), PIECE_X, 0, PIECE_Z)
   Promise.all([document.fonts.load('500 80px Archivo')]).then(() => paintFrieze(), () => {})
 
   // ---------- rope line leading to the door ----------
@@ -418,9 +425,9 @@ export function createFoyer({ door, works, wings, posterOf, renderer, manager, l
     /** What can be picked: the doors (userData.wing) and the centerpiece's works (userData.wing and .slug). */
     hitTargets,
     /** Where each side door stands, in the door's local space: its centre, its threshold, the alcove's back wall,
-     *  and the screen to sit down at (with the colour the walk fades to). */
+     *  and the screen to sit down at (with the colour the walk fades to), or the view to walk up to. */
     sideDoors: Object.fromEntries(
-      sides.map((d) => [d.wing.id, { x: d.x, threshold: WALL_Z + 0.1, back: WALL_Z - NICHE, screen: d.station?.screen, veil: d.station?.veil }]),
+      sides.map((d) => [d.wing.id, { x: d.x, threshold: WALL_Z + 0.1, back: WALL_Z - NICHE, screen: d.station?.screen, view: d.station?.view, veil: d.station?.veil }]),
     ),
     get hasReflection() {
       return !!reflector

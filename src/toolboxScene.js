@@ -2,7 +2,7 @@
 // tips off its shelf and drops, the flap swings, and the snack comes up to you, turning once.
 // The page lays its real buttons over the slots and the control panel (see toolbox.js).
 import * as THREE from 'three'
-import { buildMachine, MACHINE } from './toolboxMachine.js'
+import { buildMachine, standAt, MACHINE } from './toolboxMachine.js'
 import { roomEnvironment } from './pbr.js'
 import { canvasTexture } from './materials.js'
 
@@ -108,21 +108,12 @@ export function createToolboxScene({ host, works, name, reducedMotion, lowPower,
     renderer.setSize(W, H, false)
     camera.aspect = W / H
     camera.updateProjectionMatrix()
-    portrait = W < 720 || W / H < 0.95
-    if (portrait) {
-      // the glass fills the width; the keypad is a real one, laid out under it by the page
-      dist = (MACHINE.glass.w + 0.2) / (2 * TAN * camera.aspect)
-      const tall = 2 * TAN * dist
-      stand.x = MACHINE.glass.x
-      const bar = (72 / H) * tall
-      stand.y = MACHINE.h + 0.04 + bar - tall / 2
-      aside = 0
-    } else {
-      dist = Math.max(2.72 / (2 * TAN), 2.5 / (2 * TAN * camera.aspect))
-      stand.x = 0
-      stand.y = 1.2
-      aside = 2 * TAN * dist * camera.aspect * 0.235
-    }
+    const s = standAt(W, H)
+    portrait = s.portrait
+    dist = s.tall / (2 * TAN)
+    stand.x = s.x
+    stand.y = s.y
+    aside = portrait ? 0 : s.tall * camera.aspect * 0.235
   }
 
   // ---------- state ----------
@@ -311,10 +302,11 @@ export function createToolboxScene({ host, works, name, reducedMotion, lowPower,
   }
 
   return {
-    start() {
+    /** @param lit the tubes are already on (you walked up to it) */
+    start(lit = false) {
       if (on) return
       on = true
-      age = 0
+      age = lit ? 9 : 0
       reset()
       resize()
       dirty = true

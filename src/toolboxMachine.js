@@ -29,6 +29,17 @@ export const slotAt = (i) => ({
   y: G.y - G.h / 2 + 0.09 + (2 - Math.floor(i / 3)) * MACHINE.row,
 })
 
+/** Where to stand for a page of W by H: the point on the glass you face, and how tall the view is there. */
+export function standAt(W, H) {
+  const aspect = W / H
+  if (W < 720 || aspect < 0.95) {
+    // the glass fills the width; the page lays out a real keypad under it
+    const tall = (MACHINE.glass.w + 0.2) / aspect
+    return { portrait: true, tall, x: MACHINE.glass.x, y: MACHINE.h + 0.04 + (72 / H) * tall - tall / 2 }
+  }
+  return { portrait: false, tall: Math.max(2.72, 2.5 / aspect), x: 0, y: 1.2 }
+}
+
 const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z)
 
 /** A pillow bag: two skins that bulge in the middle and meet flat at the edges and crimped ends. */
@@ -129,14 +140,73 @@ function drawSign(ctx, w, h, name) {
   ctx.restore()
 }
 
+/** The price tags on the shelves' edges, where the page's own ones sit: 700 px to the metre. */
+function drawTags(ctx, w, h, works) {
+  ctx.clearRect(0, 0, w, h)
+  ctx.textBaseline = 'middle'
+  CODES.forEach((code, i) => {
+    const p = works.find((o) => o.code === code)
+    const at = slotAt(i)
+    const x = (at.x - G.x + G.w / 2) * 700
+    const y = (G.y + G.h / 2 - at.y + 0.049) * 700
+    const text = p ? p.title : 'Restocking soon'
+    ctx.font = '500 30px Archivo, sans-serif'
+    const tw = ctx.measureText(text).width
+    const l = x - (tw + 82) / 2
+    ctx.fillStyle = p ? '#fdf9ee' : '#cdbd9d'
+    round(ctx, l, y - 30, tw + 82, 60, 8)
+    ctx.fillStyle = p ? '#b8281f' : '#6a5a4a'
+    round(ctx, l + 8, y - 21, 48, 42, 5)
+    ctx.fillStyle = p ? '#231a14' : '#4b3e30'
+    ctx.fillText(text, l + 66, y + 2)
+    ctx.fillStyle = '#ffffff'
+    ctx.font = '700 30px Archivo, sans-serif'
+    ctx.fillText(code, l + 14, y + 2)
+  })
+}
+
+/** The control panel: the display and its keys. 1000 px to the metre. */
+function drawPad(ctx, w, h) {
+  ctx.fillStyle = '#1b1513'
+  ctx.fillRect(0, 0, w, h)
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  const pad = 31
+  ctx.fillStyle = '#22140a'
+  round(ctx, pad, pad, w - pad * 2, 158, 18)
+  ctx.fillStyle = '#ffb43a'
+  ctx.font = '600 46px Archivo, sans-serif'
+  ctx.fillText('Type a code', w / 2, pad + 81)
+  const y0 = pad + 158 + 44
+  const kw = (w - pad * 3) / 2
+  const kh = (h - y0 - pad * 4) / 4
+  const key = (text, x, y, width, face, edge, ink, size) => {
+    ctx.fillStyle = edge
+    round(ctx, x, y + 20, width, kh, 40)
+    ctx.fillStyle = face
+    round(ctx, x, y, width, kh, 40)
+    ctx.fillStyle = ink
+    ctx.font = `700 ${size}px Archivo, sans-serif`
+    ctx.fillText(text, x + width / 2, y + kh / 2 + 4)
+  }
+  ;['A', '1', 'B', '2', 'C', '3'].forEach((k, i) => key(k, pad + (i % 2) * (kw + pad), y0 + Math.floor(i / 2) * (kh + pad), kw, '#f1e8d3', '#a8977a', '#231a14', 88))
+  key('Clear', pad, y0 + 3 * (kh + pad), w - pad * 2, '#b8281f', '#6a120b', '#ffffff', 57)
+}
+function round(ctx, x, y, w, h, r) {
+  ctx.beginPath()
+  ctx.roundRect(x, y, w, h, r)
+  ctx.fill()
+}
+
 /**
  * @param works the Toolbox's projects; each one's `code` is its slot
  * @param env reflections for the enamel, glass and metal
+ * @param std makes a lit material, for a scene with materials of its own
+ * @param printed print the price tags and keys on it (the Toolbox's page lays real ones over it)
  * @returns the machine's group, its slots, and what moves or lights up
  */
-export function buildMachine({ works, name, env = null }) {
+export function buildMachine({ works, name, env = null, std = (o) => new THREE.MeshStandardMaterial({ envMap: env, roughness: 0.5, metalness: 0, ...o }), printed = false }) {
   const root = new THREE.Group()
-  const std = (o) => new THREE.MeshStandardMaterial({ envMap: env, roughness: 0.5, metalness: 0, ...o })
   const enamel = std({ color: 0xb8281f, roughness: 0.26, envMapIntensity: 0.55 })
   const enamelDark = std({ color: 0x7c1812, roughness: 0.4, envMapIntensity: 0.35 })
   const steel = std({ color: 0x9aa4ae, roughness: 0.35, metalness: 0.35, envMapIntensity: 0.6 })
@@ -306,6 +376,20 @@ export function buildMachine({ works, name, env = null }) {
   })
   const glass = mesh(new THREE.PlaneGeometry(G.w, G.h).translate(G.x, G.y, -0.005), new THREE.MeshBasicMaterial({ map: glassTex, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }))
   glass.renderOrder = 2
+
+  if (printed) {
+    const put = (w, h, k, draw, mat, x, y, z) => {
+      const tex = canvasTexture(w * k, h * k, draw)
+      tex.anisotropy = 8
+      document.fonts.load('700 40px Archivo').then(() => {
+        draw(tex.image.getContext('2d'), w * k, h * k)
+        tex.needsUpdate = true
+      }, () => {})
+      return mesh(new THREE.PlaneGeometry(w, h).translate(x, y, z), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, ...mat }))
+    }
+    put(G.w, G.h, 700, (ctx, w, h) => drawTags(ctx, w, h, works), { transparent: true, depthWrite: false }, G.x, G.y, LIP + 0.012)
+    put(P.w, P.h, 1000, drawPad, {}, P.x, P.y, -0.02)
+  }
 
   return {
     root,

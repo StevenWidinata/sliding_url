@@ -151,7 +151,7 @@ async function boot() {
   gallery.on('arrived', (pi) => detail.open(pi, { quick: true }))
   gallery.on('through', (wing) => {
     if (!rooms[wing]) return
-    rooms[wing].open(roomSlug)
+    rooms[wing].open(roomSlug, { walked: !reducedMotion })
     roomSlug = null
   })
 

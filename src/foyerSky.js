@@ -6,7 +6,7 @@ import { noiseTexture } from './pbr.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 /** Where the moon stands, from the visitor. */
-export const MOON = new THREE.Vector3(-0.425, 0.105, -0.896).normalize()
+export const MOON = new THREE.Vector3(-0.546, 0.052, -0.836).normalize()
 
 /** @param roof the plain sky overhead: stars and cloud only, for the glass roof */
 export function skyMaterial(roof = false) {

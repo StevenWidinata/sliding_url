@@ -31,7 +31,7 @@ const STANDOFF = 0.1 + (OUT_W / 2) * Math.sin(FRAME_YAW)
 const LOOK_AHEAD = 9
 const DOOR_W = 3
 const DOOR_H = 3.9
-const FOYER_DEPTH = 10 // how far outside the door the visitor waits
+const FOYER_DEPTH = 12.6 // how far outside the door the visitor waits
 
 export const PALETTES = {
   light: {
@@ -559,7 +559,8 @@ export function createGallery({ container, projects, works = projects, manager, 
   }
   canvas.addEventListener('click', (e) => {
     if (!inFoyer()) return
-    const hit = pickFoyer(e.clientX, e.clientY)
+    // the carousel may have coasted on under a still mouse: go to the work the label names
+    const hit = e.pointerType === 'mouse' && !tipEl.hidden ? foyerHover : pickFoyer(e.clientX, e.clientY)
     if (hit) emit('foyerPick', hit.wing, hit.slug || null)
   })
 
@@ -689,14 +690,17 @@ export function createGallery({ container, projects, works = projects, manager, 
     const r = THREE.MathUtils.lerp(RO + FOYER_DEPTH, PATH_R, k1)
     const th = THREE.MathUtils.lerp(THETA_DOOR, pathAngle(offset), k2)
     onRing(r, th, EYE, camPos)
-    onRing(r - 12, th, EYE + (width < height ? 1.3 : 2), v1) // looking in through the door, a little upward (less on portrait)
+    onRing(r - 12, th, EYE + (width < height ? 1.3 : 1.35), v1) // looking in through the door, a little upward (less on portrait)
     onRing(PATH_R, th + LOOK_AHEAD / PATH_R, EYE + 0.15, v2) // looking along the hall
     camLook.lerpVectors(v1, v2, kl)
     // a slow idle sway while waiting outside
     const idle = (1 - k1) * (reducedMotion ? 0 : 1)
     tangent(THETA_DOOR, v3)
-    // a phone only sees the door, so there the view looks around: to the queen, back, to the Arena
-    if (width < height * 0.8) camLook.addScaledVector(v3, -Math.sin(Math.max(0, time - 4) * 0.26) * 6.2 * idle)
+    // a phone only sees the door, so there the view looks around: to the Toolbox and the queen, back, to the Arena
+    if (width < height * 0.8) {
+      const turn = -Math.sin(Math.max(0, time - 4) * 0.26)
+      camLook.addScaledVector(v3, turn * (turn < 0 ? 7.6 : 5) * idle)
+    }
     camPos.addScaledVector(v3, (Math.sin(time * 0.25) * 0.14 + peek.x * 0.75) * idle)
     camPos.y += (Math.sin(time * 0.4) * 0.03 + peek.y * 0.3) * idle
     return kl
@@ -817,16 +821,21 @@ export function createGallery({ container, projects, works = projects, manager, 
       se.t = Math.min(1, se.t + rawDt / se.walk)
       camPos.lerpVectors(se.from, se.to, easeInOut(se.t))
       camLook.lerpVectors(se.lookFrom, se.lookTo, easeInOut(clamp01(se.t * 1.5)))
-      veil = se.screen ? smooth(0.86, 1, se.t) : smooth(0.55, 0.97, se.t)
+      veil = se.view ? 0 : se.screen ? smooth(0.86, 1, se.t) : smooth(0.55, 0.97, se.t)
       inside = 0
-      if (se.t >= 1) {
+      if (se.t >= 1 && se.view) {
+        // standing exactly where the room begins: hold still while it fades in over this same view
+        if (!se.linger) emit('through', se.wing)
+        se.linger = (se.linger || 0) + rawDt
+      }
+      if (se.t >= 1 && (!se.view || se.linger > 0.6)) {
         // through: stand at the wing's first work and let the view come back (a wing that doesn't
         // hang in the hall keeps the view dipped and takes over from here, see reveal())
         offset = target = se.slot
         intro.u = 1
         sideEntry = null
         veilFade = !se.hold
-        if (se.hold) emit('through', se.wing)
+        if (se.hold && !se.view) emit('through', se.wing)
         if (se.arrive !== undefined) emit('arrived', se.arrive)
         walkPose(offset)
         camPos.copy(walkPos)
@@ -1042,8 +1051,15 @@ export function createGallery({ container, projects, works = projects, manager, 
           return
         }
         const sc = sideDoor.screen
+        const view = sideDoor.view?.(width, height)
         let to, lookTo
-        if (sc) {
+        if (view) {
+          // up to the glass, to where the room's own view starts; its lights come up on the way
+          const d = view.tall / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+          to = door.localToWorld(new THREE.Vector3(view.x, view.y, view.z + d))
+          lookTo = door.localToWorld(new THREE.Vector3(view.x, view.y, view.z))
+          foyer.setHover({ wing })
+        } else if (sc) {
           // sit down at the screen, close enough that it fills the view whatever its shape
           const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
           const d = Math.min(sc.h / 2 / tanV, sc.w / 2 / (tanV * camera.aspect)) * 0.96
@@ -1057,8 +1073,9 @@ export function createGallery({ container, projects, works = projects, manager, 
           hold,
           wing,
           screen: !!sc,
+          view: !!view,
           t: 0,
-          walk: sc ? Math.max(1.6, dur * 0.9) : Math.max(1.2, dur * 0.55),
+          walk: sc || view ? Math.max(1.6, dur * 0.9) : Math.max(1.2, dur * 0.55),
           slot,
           from: camPos.clone(),
           lookFrom: camLook.clone(),
