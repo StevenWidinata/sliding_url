@@ -1,0 +1,650 @@
+/* The Toolbox: a red enamel vending machine in a dark corner of the museum (drawn by toolboxScene.js
+   under these labels). Cream price tags, an amber display, and each project's page printed like the
+   back of its pack. It keeps this look whatever the gallery's theme. */
+.toolbox {
+  --t-night: #0d1b2a;
+  --t-ink: #231a14;
+  --t-ink-2: #6a5a4a;
+  --t-card: #fdf9ee;
+  --t-card-2: #f1e8d3;
+  --t-line: #dccfb4;
+  --t-red: #b8281f;
+  --t-red-2: #94190f;
+  --t-amber: #ffb43a;
+  --t-on-night: #f6eedd;
+  --t-on-night-2: #b9c3cf;
+  --t-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: var(--t-night);
+  color: var(--t-on-night);
+  font-family: var(--display);
+  font-size: 16px;
+  color-scheme: light;
+  -webkit-tap-highlight-color: transparent;
+  opacity: 0;
+  transition: opacity 0.35s var(--t-ease);
+}
+
+.toolbox[hidden],
+.toolbox [hidden] {
+  display: none;
+}
+
+.toolbox.is-open {
+  opacity: 1;
+}
+
+.toolbox button {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.toolbox :focus-visible {
+  outline: 3px solid var(--t-amber);
+  outline-offset: 2px;
+}
+
+.toolbox__room {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.toolbox__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.toolbox__intro {
+  position: absolute;
+  left: 24px;
+  top: 24px;
+  width: min(208px, calc((100vw - 88vh) / 2 - 40px));
+  min-width: 152px;
+  transition: opacity 0.25s var(--t-ease);
+}
+
+.toolbox__title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.toolbox__note {
+  margin: 8px 0 0;
+  line-height: 1.4;
+  color: var(--t-on-night-2);
+}
+
+.toolbox .toolbox__leave {
+  position: absolute;
+  right: max(24px, env(safe-area-inset-right));
+  top: 16px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  background: #1c2f44;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 500;
+  transition: background-color 0.15s;
+}
+
+.toolbox .toolbox__leave:hover {
+  background: #2a4360;
+}
+
+.toolbox kbd {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+  font: 500 13px/1.3 var(--display);
+}
+
+/* ---------- the slots: buttons laid over the 3D shelves, with a price tag on the shelf's edge ---------- */
+.toolbox__slots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  transition: opacity 0.25s var(--t-ease);
+}
+
+.slot {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.toolbox .slot:focus-visible {
+  outline-offset: -4px;
+  border-radius: 8px;
+}
+
+.slot__tag {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 8px 0 4px;
+  border-radius: 4px;
+  background: var(--t-card);
+  color: var(--t-ink);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.slot__tag b {
+  padding: 2px 5px;
+  border-radius: 2px;
+  background: var(--t-red);
+  color: #fff;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.slot--empty .slot__tag {
+  background: #cdbd9d;
+  color: #4b3e30;
+}
+
+.slot--empty .slot__tag b {
+  background: #6a5a4a;
+}
+
+.slot:hover:not(.slot--empty) .slot__tag,
+.slot:focus-visible:not(.slot--empty) .slot__tag {
+  background: var(--t-red);
+  color: #fff;
+}
+
+.is-selling .toolbox__slots,
+.has-pack .toolbox__intro {
+  opacity: 0;
+}
+
+/* ---------- the control panel ---------- */
+.pad {
+  --key-gap: 0.7em;
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+  color: var(--t-ink);
+  transition: opacity 0.25s var(--t-ease);
+}
+
+/* on the machine: 1em is a tenth of the panel's width */
+.pad.is-mounted {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0.7em;
+}
+
+.has-pack .pad.is-mounted {
+  opacity: 0;
+}
+
+.pad__display {
+  display: grid;
+  place-items: center;
+  flex: none;
+  height: 3.6em;
+  margin: 0;
+  padding: 0 0.4em;
+  border-radius: 0.4em;
+  background: #22140a;
+  color: var(--t-amber);
+  text-align: center;
+}
+
+.pad__display span {
+  font-size: max(1.05em, 13px);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.pad__keys {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--key-gap);
+}
+
+.toolbox .pad__key {
+  border-radius: 0.5em;
+  background: var(--t-card-2);
+  box-shadow: 0 0.25em 0 #a8977a;
+  font-size: 2em;
+  font-weight: 700;
+  transition: background-color 0.12s, transform 0.08s, box-shadow 0.08s;
+}
+
+.toolbox .pad__key--clear {
+  grid-column: 1 / -1;
+  font-size: max(1.3em, 14px);
+  background: var(--t-red);
+  color: #fff;
+  box-shadow: 0 0.25em 0 #6a120b;
+}
+
+@media (hover: hover) {
+  .toolbox .pad__key:hover {
+    background: #fff;
+  }
+
+  .toolbox .pad__key--clear:hover {
+    background: #cd3429;
+  }
+}
+
+.toolbox .pad__key:active,
+.toolbox .pad__key.is-down {
+  transform: translateY(0.12em);
+  box-shadow: 0 0.1em 0 #a8977a;
+}
+
+/* ---------- the back of the pack: a project's page ---------- */
+.pack {
+  position: absolute;
+  right: 24px;
+  top: 72px;
+  bottom: 24px;
+  z-index: 2;
+  width: min(47vw, 680px);
+  height: fit-content;
+  max-height: calc(100% - 96px);
+  margin-block: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 8px;
+  background: var(--t-card);
+  color: var(--t-ink);
+  opacity: 0;
+  transform: translateX(32px);
+  transition: opacity 0.28s var(--t-ease), transform 0.4s var(--t-ease);
+}
+
+.has-pack .pack {
+  opacity: 1;
+  transform: none;
+}
+
+.toolbox .pack :focus-visible {
+  outline-color: #1f5fc0;
+}
+
+.pack__screen {
+  position: relative;
+  flex: none;
+}
+
+.pack__screen video,
+.pack__screen img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: top;
+}
+
+.toolbox .pack__close,
+.toolbox .pack__play {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--t-ink);
+  color: #fff;
+  transition: background-color 0.15s;
+}
+
+.toolbox .pack__close:hover,
+.toolbox .pack__play:hover {
+  background: var(--t-red);
+}
+
+.toolbox .pack__close {
+  position: sticky;
+  top: 12px;
+  flex: none;
+  align-self: flex-end;
+  margin: 12px 12px -52px 0;
+  z-index: 3;
+}
+
+.toolbox .pack__play {
+  left: 12px;
+  bottom: 12px;
+}
+
+.pack__close svg,
+.pack__play svg {
+  width: 16px;
+  height: 16px;
+}
+
+.pack__body {
+  padding: 24px 24px 8px;
+}
+
+.pack__title {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 800;
+  font-stretch: 112%;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.pack__kicker {
+  margin: 8px 0 0;
+  font-size: 18px;
+  color: var(--t-ink-2);
+}
+
+.pack__desc {
+  margin: 16px 0;
+  max-width: 64ch;
+  line-height: 1.5;
+}
+
+/* laid out like the facts on a pack */
+.pack__facts {
+  margin: 0;
+  border-top: 8px solid var(--t-ink);
+}
+
+.pack__facts div {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--t-line);
+  line-height: 1.4;
+}
+
+.pack__facts div:last-child {
+  border-bottom: 0;
+}
+
+.pack__facts dt {
+  font-weight: 700;
+}
+
+.pack__facts dd {
+  margin: 0;
+}
+
+.pack__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pack__actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 24px 24px;
+  background: var(--t-card);
+}
+
+.pack__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 8px;
+  background: var(--t-card-2);
+  color: var(--t-ink);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+
+.pack__btn:hover {
+  background: var(--t-line);
+}
+
+.pack__btn:active {
+  transform: translateY(1px);
+}
+
+.pack__btn--main {
+  background: var(--t-red);
+  color: #fff;
+}
+
+.pack__btn--main:hover {
+  background: var(--t-red-2);
+}
+
+.pack__btn .gh-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* short screens: a slimmer picture, so the facts show too */
+@media (max-height: 800px) and (min-width: 720px) {
+  .pack__screen video,
+  .pack__screen img {
+    aspect-ratio: 24 / 9;
+  }
+
+  .pack__body {
+    padding-top: 16px;
+  }
+
+  .pack__title {
+    font-size: 32px;
+  }
+
+  .pack__kicker {
+    margin-top: 4px;
+  }
+
+  .pack__desc {
+    margin: 12px 0;
+  }
+
+  .pack__facts div {
+    padding: 6px 0;
+  }
+
+  .pack__actions {
+    padding: 8px 24px 16px;
+  }
+}
+
+/* ---------- without WebGL: the same shelves, flat ---------- */
+.is-flat .toolbox__room {
+  display: grid;
+  grid-template-columns: minmax(0, 720px) 220px;
+  gap: 24px;
+  align-content: center;
+  justify-content: center;
+  padding: 72px 24px 24px;
+  overflow: auto;
+}
+
+.is-flat .toolbox__intro {
+  position: static;
+  grid-column: 1 / -1;
+  width: auto;
+}
+
+.is-flat .toolbox__slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--t-red);
+}
+
+.is-flat .slot {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  width: 100%;
+  height: 190px;
+  padding-bottom: 36px;
+  background: #ecdcbb;
+}
+
+.is-flat .slot canvas {
+  height: 142px;
+}
+
+.is-flat .pad {
+  font-size: 18px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #1b1513;
+}
+
+/* ---------- phones: the keypad sits under the glass, the page is a sheet ---------- */
+@media (max-width: 719px), (max-aspect-ratio: 95/100) {
+  .toolbox__intro {
+    display: none;
+  }
+
+  .toolbox .toolbox__leave {
+    right: 16px;
+  }
+
+  .toolbox__leave kbd {
+    display: none;
+  }
+
+  .slot__tag {
+    gap: 4px;
+    height: 24px;
+    padding: 0 6px 0 3px;
+    font-size: clamp(11px, 3.2vw, 16px);
+  }
+
+  .slot__tag b {
+    padding: 1px 4px;
+  }
+
+  /* on two lines, to stay inside its column */
+  .slot--empty .slot__tag {
+    white-space: normal;
+    width: 104px;
+    height: 30px;
+    font-size: 12px;
+    text-align: left;
+    line-height: 1.05;
+  }
+
+  .pad:not(.is-mounted) {
+    position: absolute;
+    inset: auto 0 0;
+    gap: 12px;
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+    background: #1b1513;
+    font-size: 14px;
+  }
+
+  .pad:not(.is-mounted) .pad__display {
+    height: 40px;
+  }
+
+  .pad:not(.is-mounted) .pad__display span {
+    font-size: 16px;
+  }
+
+  .pad:not(.is-mounted) .pad__keys {
+    grid-template-columns: repeat(3, 1fr);
+    grid-auto-rows: 44px;
+    gap: 10px;
+  }
+
+  /* letters over numbers */
+  .pad:not(.is-mounted) .pad__key:nth-child(even) {
+    grid-row: 2;
+  }
+
+  .toolbox .pad:not(.is-mounted) .pad__key {
+    font-size: 20px;
+  }
+
+  .pack {
+    inset: 64px 0 0;
+    width: auto;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    border-radius: 12px 12px 0 0;
+    transform: translateY(48px);
+  }
+
+  .pack__body {
+    flex: 1;
+    padding: 20px 20px 8px;
+  }
+
+  .pack__title {
+    font-size: 34px;
+  }
+
+  .pack__actions {
+    padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
+  }
+
+  .is-flat .toolbox__room {
+    display: block;
+    padding: 64px 16px 240px;
+  }
+
+  .is-flat .slot {
+    height: 140px;
+  }
+
+  .is-flat .slot canvas {
+    height: 96px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbox,
+  .toolbox *,
+  .pack {
+    transition: none !important;
+  }
+}

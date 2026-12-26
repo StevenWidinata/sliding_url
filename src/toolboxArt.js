@@ -1,0 +1,258 @@
+// The packaging in the Toolbox's vending machine, drawn in code: each project is a snack that hints at
+// what it does, in the project's own colours. The machine wraps these around its 3D packs
+// (toolboxMachine.js); the index and the flat shelf use the same fronts as pictures.
+
+const DISPLAY = "Archivo, 'Helvetica Neue', Arial, sans-serif"
+
+/** Condensed or wide Archivo: canvas has no font-stretch shorthand everywhere, so squeeze it by hand. */
+function type(ctx, text, x, y, { size, weight = 800, color, maxW = Infinity, stretch = 1, align = 'left' }) {
+  ctx.save()
+  ctx.font = `${weight} ${size}px ${DISPLAY}`
+  ctx.textAlign = align
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillStyle = color
+  const w = ctx.measureText(text).width * stretch
+  const k = Math.min(1, maxW / w)
+  ctx.translate(x, y)
+  ctx.scale(stretch * k, 1)
+  ctx.fillText(text, 0, 0)
+  ctx.restore()
+}
+
+const round = (ctx, x, y, w, h, r) => {
+  ctx.beginPath()
+  ctx.roundRect(x, y, w, h, r)
+}
+
+/** One jelly piece: a silhouette with a soft lit top edge and a small highlight. */
+function gummy(ctx, shape, x, y, s, turn, [body, dark, hi]) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(turn)
+  ctx.scale(s, s)
+  const path = new Path2D(shape)
+  ctx.fillStyle = dark
+  ctx.translate(0, 0.07)
+  ctx.fill(path)
+  ctx.translate(0, -0.07)
+  ctx.fillStyle = body
+  ctx.fill(path)
+  ctx.save()
+  ctx.clip(path)
+  ctx.fillStyle = hi
+  ctx.globalAlpha = 0.55
+  ctx.beginPath()
+  ctx.ellipse(-0.18, -0.34, 0.3, 0.1, -0.35, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+  ctx.restore()
+}
+
+// silhouettes in a box from -0.5 to 0.5
+const PIECES = {
+  pawn: 'M0-.5a.19.19 0 0 1 .12.34c.02.16.08.28.17.38h.05v.28h-.68v-.28h.05c.09-.1.15-.22.17-.38A.19.19 0 0 1 0-.5z',
+  heart: 'M0 .46C-.3.22-.5.02-.5-.18a.26.26 0 0 1 .5-.1.26.26 0 0 1 .5.1c0 .2-.2.4-.5.64z',
+  puzzle: 'M-.42-.3h.26a.15.15 0 1 1 .28 0h.3v.27a.15.15 0 1 0 0 .28v.25h-.84v-.25a.15.15 0 1 0 0-.28z',
+  die: 'M-.32-.42h.64a.1.1 0 0 1 .1.1v.64a.1.1 0 0 1-.1.1h-.64a.1.1 0 0 1-.1-.1v-.64a.1.1 0 0 1 .1-.1z',
+  star: 'M0-.48.14-.16l.35.03-.27.23.09.35L0 .27l-.31.18.09-.35-.27-.23.35-.03z',
+}
+const JELLY = {
+  red: ['#e8402f', '#a82318', '#ffd0c4'],
+  yellow: ['#f6bd2c', '#b98308', '#fff3c4'],
+  green: ['#3fae6c', '#23774a', '#d3f5dc'],
+  orange: ['#f0813a', '#b0531a', '#ffe0c4'],
+  sky: ['#93a8ff', '#5b72d8', '#eef1ff'],
+}
+
+/** Game Finder: a bag of gummies shaped like game pieces, in its cobalt and cream. */
+function gummies(ctx, w, h, p) {
+  ctx.fillStyle = '#2346e8'
+  ctx.fillRect(0, 0, w, h)
+  // crimped ends
+  for (const y of [0, h - 34]) {
+    ctx.fillStyle = '#1731ad'
+    ctx.fillRect(0, y, w, 34)
+    ctx.fillStyle = '#4a68f2'
+    for (let x = 4; x < w; x += 14) ctx.fillRect(x, y, 5, 34)
+  }
+  type(ctx, 'Game', 40, 158, { size: 128, weight: 900, color: '#fbfaf5', maxW: w - 80 })
+  type(ctx, 'Finder', 40, 262, { size: 128, weight: 900, color: '#fbfaf5', maxW: w - 80 })
+  // the window, with the jellies piled in it
+  ctx.save()
+  round(ctx, 40, 300, w - 80, 236, 28)
+  ctx.fillStyle = '#e9e6da'
+  ctx.fill()
+  ctx.clip()
+  const pile = [
+    ['die', 88, 500, 112, 0.2, 'sky'], ['heart', 190, 516, 108, -0.3, 'red'], ['pawn', 300, 494, 124, 0.35, 'green'], ['puzzle', 408, 506, 116, -0.15, 'orange'],
+    ['star', 132, 408, 116, 0.3, 'yellow'], ['pawn', 236, 402, 122, -0.35, 'red'], ['die', 338, 398, 104, -0.25, 'yellow'], ['heart', 430, 398, 104, 0.25, 'sky'],
+  ]
+  for (const [shape, x, y, s, turn, tone] of pile) {
+    gummy(ctx, PIECES[shape], x, y, s, turn, JELLY[tone])
+    if (shape !== 'die') continue
+    ctx.fillStyle = JELLY[tone][1]
+    for (const [a, b] of [[-0.2, -0.2], [0.2, 0.2], [0, 0]]) {
+      ctx.beginPath()
+      ctx.arc(x + (a * Math.cos(turn) - b * Math.sin(turn)) * s, y + (a * Math.sin(turn) + b * Math.cos(turn)) * s, s * 0.075, 0, 7)
+      ctx.fill()
+    }
+  }
+  ctx.restore()
+  type(ctx, 'Daily game gummies', 40, 588, { size: 38, weight: 600, color: '#fbfaf5', maxW: w - 80 })
+}
+
+/** Lazy Dev: an energy drink. Wraps the whole can; its front is the middle. */
+function can(ctx, w, h) {
+  ctx.fillStyle = '#131316'
+  ctx.fillRect(0, 0, w, h)
+  // one prompt going out to every AI: a line from the name fanning into many, round the back
+  const mid = w / 2
+  ctx.strokeStyle = '#8b5cf6'
+  ctx.lineWidth = 13
+  ctx.lineCap = 'round'
+  for (let i = -3; i <= 3; i++) {
+    ctx.beginPath()
+    ctx.moveTo(mid, h - 6)
+    ctx.bezierCurveTo(mid, h * 0.82, mid + i * 58, h * 0.84, mid + i * 58, h * 0.7)
+    ctx.stroke()
+    ctx.fillStyle = i ? '#8b5cf6' : '#fbfaf5'
+    ctx.beginPath()
+    ctx.arc(mid + i * 58, h * 0.69, 19, 0, 7)
+    ctx.fill()
+  }
+  type(ctx, 'Lazy', mid, h * 0.29, { size: 168, weight: 900, color: '#ffffff', align: 'center', maxW: 360 })
+  type(ctx, 'Dev', mid, h * 0.47, { size: 168, weight: 900, color: '#a78bfa', align: 'center', maxW: 400 })
+  type(ctx, 'One prompt, every AI', mid, h * 0.57, { size: 40, weight: 600, color: '#e6e0fb', align: 'center', maxW: 310 })
+}
+
+/** A biscuit with a scalloped edge and a letter pressed into it, like a flashcard. */
+function biscuit(ctx, x, y, w, h, turn, letter) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(turn)
+  const edge = (grow, color) => {
+    ctx.fillStyle = color
+    ctx.beginPath()
+    ctx.rect(-w / 2, -h / 2 + grow, w, h)
+    const n = 9
+    const m = 11
+    for (let i = 0; i <= n; i++) for (const s of [-1, 1]) {
+      const px = -w / 2 + (w * i) / n
+      ctx.moveTo(px + 14, (s * h) / 2 + grow)
+      ctx.arc(px, (s * h) / 2 + grow, 14, 0, 7)
+    }
+    for (let i = 0; i <= m; i++) for (const s of [-1, 1]) {
+      const py = -h / 2 + (h * i) / m + grow
+      ctx.moveTo((s * w) / 2 + 14, py)
+      ctx.arc((s * w) / 2, py, 14, 0, 7)
+    }
+    ctx.fill()
+  }
+  edge(9, '#a5662a')
+  edge(0, '#e5ab62')
+  ctx.strokeStyle = '#c98a41'
+  ctx.lineWidth = 5
+  ctx.strokeRect(-w / 2 + 14, -h / 2 + 14, w - 28, h - 28)
+  type(ctx, letter, 0, 46, { size: 132, weight: 800, color: '#8d5220', align: 'center' })
+  ctx.restore()
+}
+
+/** Recallzy: a box of flashcard biscuits, a question and its answer. */
+function biscuits(ctx, w, h) {
+  ctx.fillStyle = '#f8f7fd'
+  ctx.fillRect(0, 0, w, h)
+  ctx.fillStyle = '#6d28d9'
+  ctx.fillRect(0, 0, w, h * 0.36)
+  type(ctx, 'Recallzy', 36, 146, { size: 124, weight: 800, color: '#ffffff', maxW: w - 72 })
+  type(ctx, 'Flashcard biscuits', 38, 202, { size: 42, weight: 600, color: '#e9ddff', maxW: w - 76 })
+  biscuit(ctx, w * 0.33, h * 0.63, 176, 232, -0.16, 'Q')
+  biscuit(ctx, w * 0.66, h * 0.66, 176, 232, 0.12, 'A')
+}
+
+/** Divido: the paper sleeve of a chocolate bar, its label torn off like a receipt. */
+function chocolate(ctx, w, h) {
+  ctx.fillStyle = '#b3d2c8'
+  ctx.fillRect(0, 0, w, h)
+  type(ctx, 'Divido', 34, 126, { size: 120, weight: 800, color: '#16201c', maxW: w - 68, stretch: 0.8 })
+  // the receipt: who pays for which piece
+  const x = 34
+  const y = 160
+  const rw = w - 68
+  const rh = h - y - 92
+  ctx.fillStyle = '#ffffff'
+  ctx.beginPath()
+  ctx.moveTo(x, y)
+  ctx.lineTo(x + rw, y)
+  ctx.lineTo(x + rw, y + rh)
+  const teeth = 16
+  for (let i = 0; i < teeth; i++) {
+    ctx.lineTo(x + rw - (rw * (i + 0.5)) / teeth, y + rh + 13)
+    ctx.lineTo(x + rw - (rw * (i + 1)) / teeth, y + rh)
+  }
+  ctx.fill()
+  const people = [['#cc2a1c', 'R'], ['#1f5fc0', 'D'], ['#117a48', 'S'], ['#a85208', 'B']]
+  const row = rh / 4
+  people.forEach(([color, name], i) => {
+    const cy = y + row * (i + 0.5)
+    ctx.fillStyle = color
+    ctx.beginPath()
+    ctx.arc(x + 44, cy, 25, 0, 7)
+    ctx.fill()
+    type(ctx, name, x + 44, cy + 12, { size: 34, weight: 700, color: '#ffffff', align: 'center' })
+    type(ctx, '2 pieces', x + rw - 22, cy + 14, { size: 42, weight: 500, color: '#16201c', align: 'right' })
+  })
+  type(ctx, 'Chocolate, split evenly', w / 2, h - 32, { size: 38, weight: 600, color: '#16201c', align: 'center', maxW: w - 60 })
+}
+
+/** A plain pack for a project that hasn't been given a snack of its own yet. */
+function plain(ctx, w, h, p) {
+  ctx.fillStyle = '#efe6d2'
+  ctx.fillRect(0, 0, w, h)
+  type(ctx, p.title, w / 2, h / 2, { size: 120, color: '#231a14', align: 'center', maxW: w - 60 })
+}
+
+/** kind: its shape in the machine; art: its printed front (w by h); size: metres. */
+export const SNACKS = {
+  gaming_devv: { kind: 'bag', art: gummies, w: 512, h: 640, size: [0.3, 0.37, 0.09], side: '#1731ad' },
+  lazy_devv: { kind: 'can', art: can, w: 1280, h: 960, size: [0.158, 0.372, 0.158], side: '#131316' },
+  recallzy: { kind: 'box', art: biscuits, w: 512, h: 640, size: [0.288, 0.36, 0.08], side: '#5b21b6' },
+  divido: { kind: 'bar', art: chocolate, w: 512, h: 640, size: [0.225, 0.36, 0.034], side: '#8fb5a9' },
+}
+export const snackOf = (p) => SNACKS[p.slug] || { kind: 'box', art: plain, w: 512, h: 640, size: [0.28, 0.35, 0.08], side: '#cdbf9f' }
+
+/** The snack seen from the front, as a flat picture filling the canvas's height. */
+export function drawSnack(canvas, p) {
+  const s = snackOf(p)
+  const h = canvas.height
+  const w = Math.round(h * (s.size[0] / s.size[1]))
+  canvas.width = w
+  const ctx = canvas.getContext('2d')
+  const art = document.createElement('canvas')
+  art.width = s.w
+  art.height = s.h
+  s.art(art.getContext('2d'), s.w, s.h, p)
+  if (s.kind === 'can') {
+    const lid = h * 0.05
+    ctx.fillStyle = '#c4c8ce'
+    round(ctx, w * 0.09, 0, w * 0.82, h, h * 0.03)
+    ctx.fill()
+    round(ctx, 0, lid, w, h - lid * 2, h * 0.045)
+    ctx.clip()
+    // half the wrap faces you
+    ctx.drawImage(art, s.w * 0.33, 0, s.w * 0.34, s.h, 0, lid, w, h - lid * 2)
+    const g = ctx.createLinearGradient(0, 0, w, 0)
+    g.addColorStop(0, 'rgba(0,0,0,.45)')
+    g.addColorStop(0.22, 'rgba(255,255,255,.16)')
+    g.addColorStop(0.5, 'rgba(0,0,0,0)')
+    g.addColorStop(1, 'rgba(0,0,0,.5)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, w, h)
+  } else if (s.kind === 'bar') {
+    const top = h * 0.2
+    ctx.fillStyle = '#4b2a1a'
+    ctx.fillRect(w * 0.04, 0, w * 0.92, top + 4)
+    ctx.fillStyle = '#6b3f28'
+    for (let i = 0; i < 4; i++) ctx.fillRect(w * (0.065 + i * 0.226), h * 0.02, w * 0.19, top - h * 0.03)
+    ctx.drawImage(art, 0, top, w, h - top)
+  } else ctx.drawImage(art, 0, 0, w, h)
+}

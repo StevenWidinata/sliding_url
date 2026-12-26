@@ -358,7 +358,7 @@ export function centerpiece({ add, basic, additive, wash, brass, marble, env, ma
     labelOf(hit) {
       const p = works.find((w) => w.slug === hit.slug)
       if (!p) return null
-      return { title: p.title, sub: p.wing === 'arena' ? `Built for ${p.competition}, in the Arena` : 'In the Studio' }
+      return { title: p.title, sub: p.wing === 'arena' ? `Built for ${p.competition}, in the Arena` : p.wing === 'toolbox' ? `${p.code} in the Toolbox` : 'In the Studio' }
     },
     update(dt, isActive) {
       if (isActive !== active) {

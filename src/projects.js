@@ -2,13 +2,18 @@
 // To take a "Coming soon" project live: paste its URL into `url`, then run `npm run capture`.
 // `github` is "owner/repo"; repos not owned by StevenWidinata are shown as team repos.
 // `wing` is one of the ids in WINGS below. Studio works hang in the 3D hall; Arena works are files
-// on the Arena's desktop, in a folder per `competition` (required for them).
+// on the Arena's desktop, in a folder per `competition` (required for them); Toolbox works are snacks
+// in its vending machine, each at its own `code` (A1 to C3, required for them).
 
-/** The two wings, each behind its own door in the foyer. `about` is the line under the name; `tint` is its colour. */
+/** The wings, each behind its own door in the foyer. `about` is the line under the name; `tint` is its colour. */
 export const WINGS = [
   { id: 'studio', name: 'Studio', about: 'Things I built', tint: '#c39a5c' },
   { id: 'arena', name: 'Arena', about: 'Built for competitions', tint: '#2346e8' },
+  { id: 'toolbox', name: 'Toolbox', about: 'Tools I built to help me work', tint: '#b8281f' },
 ]
+
+/** The vending machine's slots, row by row. */
+export const CODES = ['A', 'B', 'C'].flatMap((row) => [1, 2, 3].map((n) => row + n))
 
 const works = [
   {
@@ -25,7 +30,8 @@ const works = [
   },
   {
     slug: 'gaming_devv',
-    wing: 'studio',
+    wing: 'toolbox',
+    code: 'A1',
     title: 'Game Finder',
     kicker: 'Daily games directory',
     year: 2026,
@@ -49,7 +55,8 @@ const works = [
   },
   {
     slug: 'lazy_devv',
-    wing: 'studio',
+    wing: 'toolbox',
+    code: 'A3',
     title: 'Lazy Dev',
     kicker: 'One prompt. Every AI.',
     year: 2026,
@@ -98,7 +105,8 @@ const works = [
   },
   {
     slug: 'recallzy',
-    wing: 'studio',
+    wing: 'toolbox',
+    code: 'B2',
     title: 'Recallzy',
     kicker: 'AI study quizzes',
     year: 2026,
@@ -196,7 +204,8 @@ const works = [
   },
   {
     slug: 'divido',
-    wing: 'studio',
+    wing: 'toolbox',
+    code: 'C1',
     title: 'Divido',
     kicker: 'Split the bill from a photo',
     year: 2026,
@@ -227,15 +236,23 @@ const order = (p) => {
 }
 
 for (const p of works) if (p.wing === 'arena' && !p.competition) throw new Error(`projects.js: ${p.slug} is in the Arena but has no competition`)
+for (const p of works) {
+  if (p.wing !== 'toolbox') continue
+  if (!CODES.includes(p.code)) throw new Error(`projects.js: ${p.slug} is in the Toolbox but has no valid code (${p.code})`)
+  if (works.some((o) => o !== p && o.code === p.code)) throw new Error(`projects.js: two works share the Toolbox code ${p.code}`)
+}
 
 /** Every work, grouped by wing; inside a wing, works keep the order they're listed in above. */
 export const allWorks = works.map((p, i) => [p, i]).sort((a, b) => order(a[0]) - order(b[0]) || a[1] - b[1]).map(([p]) => p)
 
 /** The works hung in the 3D hall (the Studio), numbered in this order. */
-export const projects = allWorks.filter((p) => p.wing !== 'arena')
+export const projects = allWorks.filter((p) => p.wing === 'studio')
 
 /** The Arena's works: files on its desktop. */
 export const arenaWorks = allWorks.filter((p) => p.wing === 'arena')
+
+/** The Toolbox's works: snacks in its vending machine, by code. */
+export const toolboxWorks = allWorks.filter((p) => p.wing === 'toolbox').sort((a, b) => a.code.localeCompare(b.code))
 
 /** The Arena's folders: one per competition, in the order their first work is listed. */
 export const competitions = [...new Set(arenaWorks.map((p) => p.competition))].map((name) => ({

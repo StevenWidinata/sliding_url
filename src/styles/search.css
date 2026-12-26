@@ -533,6 +533,33 @@
   outline-color: var(--a-sky);
 }
 
+/* Toolbox: the snack on its lit shelf in the red machine */
+.wing--toolbox .work__media {
+  display: grid;
+  place-items: end center;
+  padding: 8px 8px 0;
+  border: 4px solid #b8281f;
+  border-radius: 4px;
+  border-image: none;
+  background: linear-gradient(#fff6e2, #d9c49c);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.wing--toolbox .work__media canvas {
+  height: 100%;
+  max-width: 100%;
+  min-height: 0;
+  object-fit: contain;
+  transition: transform 0.45s var(--ease);
+  transform-origin: bottom;
+}
+
+.wing--toolbox .work__open:hover .work__media canvas,
+.wing--toolbox .work__open:focus-visible .work__media canvas {
+  transform: scale(1.06) rotate(-3deg);
+}
+
 /* the number on a brass plate, as on the hall's wall label */
 .work__num {
   display: grid;
@@ -551,6 +578,12 @@
   background: var(--a-sky);
   border-radius: 0;
   box-shadow: 3px 3px 0 var(--a-ink);
+}
+
+.work__num--toolbox {
+  background: #b8281f;
+  color: #fff;
+  border-radius: 4px;
 }
 
 .work__num--arena svg {

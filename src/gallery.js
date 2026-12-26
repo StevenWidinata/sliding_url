@@ -1067,6 +1067,13 @@ export function createGallery({ container, projects, works = projects, manager, 
         }
         return
       }
+      if (wing && !projects.some((p) => p.wing === wing)) {
+        // a room with no door in the foyer: straight to it
+        intro.u = 1
+        veil = 1
+        emit('through', wing)
+        return
+      }
       if (reducedMotion) {
         intro.u = 1
         return

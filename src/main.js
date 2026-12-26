@@ -5,7 +5,8 @@ import './styles/detail.css'
 import './styles/intro.css'
 import './styles/search.css'
 import './styles/arena.css'
-import { projects, allWorks, arenaWorks, competitions, WINGS } from './projects.js'
+import './styles/toolbox.css'
+import { projects, allWorks, arenaWorks, toolboxWorks, competitions, WINGS } from './projects.js'
 import { createGallery, webglAvailable } from './gallery.js'
 import { createHud, addPill } from './ui.js'
 import { createDetail } from './detail.js'
@@ -19,6 +20,7 @@ import { createPalette } from './palette.js'
 import { createTheme, THEME_ICONS } from './theme.js'
 import { createTilt } from './tilt.js'
 import { createArena } from './arena.js'
+import { createToolbox } from './toolbox.js'
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 const lowPower = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4
@@ -34,16 +36,22 @@ let enter = () => {}
 // the wing doors in the foyer become clickable once the entrance is ready
 let introReady = false
 let foyerTarget = null
-// a link into the Arena (/#arena, /#arena/slug or an Arena work's /#slug) makes Enter go there
-const linkedArena = (() => {
+// the rooms besides the hall, and what's in them. A link into one (/#arena, /#arena/slug, or just its
+// work's /#slug) makes Enter go there.
+const ROOMS = { arena: arenaWorks, toolbox: toolboxWorks }
+/** What the address points at: { room, slug }, each null when it doesn't. */
+function readHash() {
   const [first, second] = location.hash.slice(1).split('/')
-  return first === 'arena' || arenaWorks.some((p) => p.slug === (first === 'arena' ? second : first))
-})()
+  const slug = first in ROOMS ? second : first
+  const room = Object.keys(ROOMS).find((id) => id === first || ROOMS[id].some((p) => p.slug === slug)) || null
+  return { room, slug: room && ROOMS[room].some((p) => p.slug === slug) ? slug : null }
+}
+const linkedRoom = readHash().room
 const intro = createIntro({
   manager,
   count: allWorks.length,
   wings: WINGS,
-  linked: linkedArena ? WINGS.find((w) => w.id === 'arena') : null,
+  linked: WINGS.find((w) => w.id === linkedRoom) || null,
   reducedMotion,
   onEnter: (wing) => enter(wing),
   onReady: () => {
@@ -86,7 +94,7 @@ async function boot() {
   if (introReady) gallery.setFoyerPickable(true)
   // a door goes into its wing; a work on the centerpiece goes into its wing and straight to it
   gallery.on('foyerPick', (wing, slug) => {
-    if (slug) history.replaceState(null, '', wing === 'arena' ? `#arena/${slug}` : `#${slug}`)
+    if (slug) history.replaceState(null, '', wing in ROOMS ? `#${wing}/${slug}` : `#${slug}`)
     intro.enter(wing)
   })
 
@@ -107,17 +115,18 @@ async function boot() {
   gallery.on('interact', () => hud.hideHint())
   detail = createDetail({ projects, gallery, hud, reducedMotion })
 
-  // the Arena: competition works, on a desktop of their own (from its door, the HUD, the index or search)
+  // the rooms of their own: the Arena's desktop and the Toolbox's vending machine (from their doors,
+  // the HUD, the index or search)
   let index = null
-  const arena = createArena({
-    competitions,
+  const roomOptions = (id) => ({
     reducedMotion,
     lowPower,
     sound: (kind) => audio.blip(kind),
-    onOpen: () => gallery.setCovered?.(true), // it fills the screen, so the hall can stop drawing
+    onOpen: () => gallery.setCovered?.(true, id), // it fills the screen, so the hall can stop drawing
     onClose: () => {
       if (!hasWebGL) return
-      gallery.setCovered(false)
+      gallery.setCovered(false, id)
+      if (Object.values(rooms).some((r) => r.isOpen)) return // straight on to the other room
       // back in the Studio: the first time, this is where the hall first shows
       gallery.reveal()
       if (index.isOpen) return
@@ -125,29 +134,36 @@ async function boot() {
       hud.setVisible(true)
     },
   })
-  let arenaSlug = null // the file to open when the walk through its door arrives
-  const openArena = async (slug = null) => {
+  const rooms = {
+    arena: createArena({ competitions, ...roomOptions('arena') }),
+    toolbox: createToolbox({ works: toolboxWorks, wing: WINGS.find((w) => w.id === 'toolbox'), ...roomOptions('toolbox') }),
+  }
+  const roomOf = (slug) => Object.keys(rooms).find((id) => rooms[id].has(slug)) || null
+  let roomSlug = null // the work to open when the walk through a room's door arrives
+  const openRoom = async (id, slug = null) => {
     if (detail.isOpen) await detail.close()
     if (hasWebGL && index.isOpen) index.close()
     gallery.setInteractive(false)
     hud.setVisible(false)
-    arena.open(slug)
+    rooms[id].open(slug)
+    for (const other in rooms) if (other !== id) rooms[other].close()
   }
   gallery.on('arrived', (pi) => detail.open(pi, { quick: true }))
   gallery.on('through', (wing) => {
-    if (wing !== 'arena') return
-    arena.open(arenaSlug)
-    arenaSlug = null
+    if (!rooms[wing]) return
+    rooms[wing].open(roomSlug)
+    roomSlug = null
   })
 
   // index grid + Ctrl+K search
   index = createIndexView({
     projects,
     competitions,
+    toolboxWorks,
     gallery,
     hud,
     getDetail: () => detail,
-    onArena: (slug) => openArena(slug),
+    onRoom: (id, slug) => openRoom(id, slug),
     standalone: !hasWebGL,
   })
   const palette = createPalette({
@@ -155,8 +171,9 @@ async function boot() {
     onPick: async (i) => {
       if (!entered) return
       const p = allWorks[i]
-      if (arena.has(p.slug)) return openArena(p.slug)
-      if (arena.isOpen) arena.close()
+      const room = roomOf(p.slug)
+      if (room) return openRoom(room, p.slug)
+      for (const id in rooms) rooms[id].close()
       const pi = projects.indexOf(p)
       if (detail.isOpen) await detail.close()
       if (index.isOpen) index.close()
@@ -168,8 +185,14 @@ async function boot() {
   addPill(hud.pills, {
     label: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4.5l2 2H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="currentColor"/></svg><span class="pill__text">Arena</span>`,
     title: 'Open the Arena: works built for competitions',
-    onClick: () => openArena(),
+    onClick: () => openRoom('arena'),
     order: 2,
+  })
+  addPill(hud.pills, {
+    label: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M6 2h12a2 2 0 0 1 2 2v17a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a2 2 0 0 1 2-2zm1 3v9h6.5V5zm9 0v2h1.5V5zm0 4v2h1.5V9zM7 17v2h6.5v-2z" fill="currentColor"/></svg><span class="pill__text">Toolbox</span>`,
+    title: 'Open the Toolbox: tools I built to help me work',
+    onClick: () => openRoom('toolbox'),
+    order: 3,
   })
   addPill(hud.pills, {
     label: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="pill__text">${/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</span>`,
@@ -181,7 +204,7 @@ async function boot() {
     label: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" fill="currentColor"/><rect x="14" y="3" width="7" height="7" fill="currentColor"/><rect x="3" y="14" width="7" height="7" fill="currentColor"/><rect x="14" y="14" width="7" height="7" fill="currentColor"/></svg><span class="pill__text">Index</span>`,
     title: 'Index of all works',
     onClick: () => index.open(),
-    order: 2.5,
+    order: 0,
   })
 
   if (hasWebGL) createLiving({ gallery, detail, projects, reducedMotion })
@@ -208,12 +231,12 @@ async function boot() {
     nameplates?.setSites(s)
     index.setSites(s)
     palette.setSites(s)
-    arena.setSites(s)
+    for (const id in rooms) rooms[id].setSites(s)
     refreshStatusText()
   })
 
   // light / dark
-  const themePill = addPill(hud.pills, { label: '', onClick: () => theme.toggle(), order: 3 })
+  const themePill = addPill(hud.pills, { label: '', onClick: () => theme.toggle(), order: 4 })
   const syncTheme = (name) => {
     themePill.innerHTML = THEME_ICONS[name]
     const label = name === 'dark' ? 'Switch to the white gallery (T)' : 'Switch to the night gallery (T)'
@@ -236,7 +259,7 @@ async function boot() {
   const soundPill = addPill(hud.pills, {
     label: `<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="pill__text">Sound</span>`,
     onClick: () => audio.toggle(),
-    order: 4,
+    order: 5,
   })
   soundPill.classList.add('pill--sound')
   const syncSound = (muted) => {
@@ -271,18 +294,17 @@ async function boot() {
     entered = true
     gallery.setFoyerPickable(false)
     enterHooks.forEach((fn) => fn())
-    // a link to the Arena (/#arena, /#arena/slug, or an Arena work's /#slug) goes in through its door
-    const [first, second] = location.hash.slice(1).split('/')
-    const hashSlug = first === 'arena' ? second : first
-    if (first === 'arena' || arena.has(hashSlug)) {
-      if (wing === null || wing === 'arena') {
-        wing = 'arena'
-        arenaSlug = arena.has(hashSlug) ? hashSlug : null
-      } else history.replaceState(null, '', location.pathname) // chose the Studio's door instead
+    // a link into a room (or to one of its works) goes in through that room's door
+    const link = readHash()
+    if (link.room) {
+      if (wing === null || wing === link.room) {
+        wing = link.room
+        roomSlug = link.slug
+      } else history.replaceState(null, '', location.pathname) // chose another door instead
     }
-    if (wing === 'arena') {
-      // the gallery walks to the Arena's door and emits 'through' when it gets there
-      if (!hasWebGL) arena.open(arenaSlug)
+    if (rooms[wing]) {
+      // the gallery walks to the room's door and emits 'through' when it gets there
+      if (!hasWebGL) rooms[wing].open(roomSlug)
       gallery.playIntro(2.8, wing)
       return
     }

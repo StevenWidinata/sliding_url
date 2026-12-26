@@ -6,6 +6,7 @@ import { statusInfo, statusDot, STATUS_COLORS } from './status.js'
 import { GITHUB_ICON, repoInfo } from './github.js'
 import { WINGS } from './projects.js'
 import { toneOf } from './arenaArt.js'
+import { drawSnack } from './toolboxArt.js'
 
 const pad = (n) => String(n).padStart(2, '0')
 const SVG_R = 100 // outer wall radius in the plan's own units
@@ -101,13 +102,13 @@ function arenaSection(competitions, after) {
             const repo = repoInfo(p)
             return `
           <li class="work${p.url ? '' : ' work--soon'}" style="--d:${after + k};--tone:${tone.front};--tone-back:${tone.back};--tone-hi:${tone.hi};--tone-dot:${tone.dot}">
-            <button class="work__open" type="button" data-arena="${p.slug}" aria-label="Open ${esc(p.title)} in the Arena">
+            <button class="work__open" type="button" data-room="arena" data-slug="${p.slug}" aria-label="Open ${esc(p.title)} in the Arena">
               <span class="work__media"><span class="work__folder"><img src="${posterSrc(p)}" alt="" loading="lazy" decoding="async" /><span class="work__flap"></span></span></span>
               <span class="work__num work__num--arena" aria-hidden="true">${FOLDER_ICON}</span>
               <span class="work__text">
                 <span class="work__title">${esc(p.title)}</span>
                 <span class="work__kicker">${esc(p.competition)}</span>
-                <span class="work__status" data-arena-status="${p.slug}"></span>
+                <span class="work__status" data-room-status="${p.slug}"></span>
               </span>
             </button>
             ${
@@ -122,11 +123,47 @@ function arenaSection(competitions, after) {
       </section>`
 }
 
-export function createIndexView({ projects, competitions = [], gallery, hud, getDetail, onArena = () => {}, standalone = false }) {
+/** The Toolbox's works: each snack on a lit shelf, beside its code; it opens at the vending machine. */
+function toolboxSection(works, after) {
+  const wing = WINGS.find((w) => w.id === 'toolbox')
+  if (!wing || !works.length) return ''
+  return `
+      <section class="wing wing--toolbox" aria-labelledby="wing-toolbox">
+        <h3 class="wing__head" id="wing-toolbox"><span class="wing__swatch" style="background:${wing.tint}" aria-hidden="true"></span><span class="wing__name">${wing.name}</span><span class="wing__about">${wing.about}, ${works.length}</span></h3>
+        <ol class="works">
+        ${works
+          .map((p, k) => {
+            const repo = repoInfo(p)
+            return `
+          <li class="work${p.url ? '' : ' work--soon'}" style="--d:${after + k}">
+            <button class="work__open" type="button" data-room="toolbox" data-slug="${p.slug}" aria-label="Open ${esc(p.title)} in the Toolbox">
+              <span class="work__media"><canvas height="240" data-snack="${p.slug}"></canvas></span>
+              <span class="work__num work__num--toolbox">${p.code}</span>
+              <span class="work__text">
+                <span class="work__title">${esc(p.title)}</span>
+                <span class="work__kicker">${esc(p.kicker)}</span>
+                <span class="work__status" data-room-status="${p.slug}"></span>
+              </span>
+            </button>
+            ${
+              repo
+                ? `<a class="work__gh" href="${repo.url}" target="_blank" rel="noopener" aria-label="${esc(p.title)} on GitHub${repo.team ? ' (team repo)' : ''}" title="github.com/${repo.path}">${GITHUB_ICON}</a>`
+                : ''
+            }
+          </li>`
+          })
+          .join('')}
+        </ol>
+      </section>`
+}
+
+export function createIndexView({ projects, competitions = [], toolboxWorks = [], gallery, hud, getDetail, onRoom = () => {}, standalone = false }) {
   const arenaWorks = competitions.flatMap((c) => c.works)
-  const total = projects.length + arenaWorks.length
+  const roomWorks = [...arenaWorks, ...toolboxWorks]
+  const total = projects.length + roomWorks.length
+  const roomCount = ['one room', 'two rooms', 'three rooms'][(arenaWorks.length ? 1 : 0) + (toolboxWorks.length ? 1 : 0)]
   const plan = !standalone && gallery.plan ? gallery.plan() : null
-  const live = [...projects, ...arenaWorks].filter((p) => p.url).length
+  const live = [...projects, ...roomWorks].filter((p) => p.url).length
   const root = document.createElement('section')
   root.className = 'index'
   root.setAttribute('aria-label', 'Index of all works')
@@ -135,7 +172,7 @@ export function createIndexView({ projects, competitions = [], gallery, hud, get
       <div class="index__heading">
         <h2 class="index__title">Index</h2>
         <p class="index__meta">
-          <span>${total} works in ${arenaWorks.length ? 'two rooms' : 'one room'}</span>
+          <span>${total} works in ${roomCount}</span>
           <span>${statusDot('ok')} ${live} online</span>
           ${live < total ? `<span>${statusDot('soon')} ${total - live} coming soon</span>` : ''}
         </p>
@@ -196,10 +233,15 @@ export function createIndexView({ projects, competitions = [], gallery, hud, get
       </section>`
         }).join('')}
         ${arenaSection(competitions, projects.length)}
+        ${toolboxSection(toolboxWorks, projects.length + arenaWorks.length)}
       </div>
     </div>
   `
   document.body.appendChild(root)
+  // the packs' lettering needs the web font
+  document.fonts.load('800 40px Archivo').finally(() => {
+    root.querySelectorAll('[data-snack]').forEach((c) => drawSnack(c, toolboxWorks.find((p) => p.slug === c.dataset.snack)))
+  })
 
   let isOpen = false
   let sites
@@ -215,8 +257,8 @@ export function createIndexView({ projects, competitions = [], gallery, hud, get
       const info = statusInfo(projects[+el.dataset.status], sites)
       el.innerHTML = `${statusDot(info.state)}<span>${info.label}</span>`
     })
-    root.querySelectorAll('[data-arena-status]').forEach((el) => {
-      const info = statusInfo(arenaWorks.find((p) => p.slug === el.dataset.arenaStatus), sites)
+    root.querySelectorAll('[data-room-status]').forEach((el) => {
+      const info = statusInfo(roomWorks.find((p) => p.slug === el.dataset.roomStatus), sites)
       el.innerHTML = `${statusDot(info.state)}<span>${info.label}</span>`
     })
     root.querySelectorAll('.plan__status').forEach((el) => {
@@ -371,8 +413,8 @@ export function createIndexView({ projects, competitions = [], gallery, hud, get
   }
 
   root.addEventListener('click', (e) => {
-    const arenaBtn = e.target.closest('[data-arena]')
-    if (arenaBtn) return onArena(arenaBtn.dataset.arena)
+    const roomBtn = e.target.closest('[data-room]')
+    if (roomBtn) return onRoom(roomBtn.dataset.room, roomBtn.dataset.slug)
     const btn = e.target.closest('.work__open')
     if (btn) return openProject(+btn.dataset.pi)
     const spot = e.target.closest('.plan__spot')

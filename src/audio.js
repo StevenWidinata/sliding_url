@@ -261,6 +261,12 @@ export function createAudio() {
         drop: [[260, 0, 0.06]],
         bump: [[150, 0, 0.05]],
         pet: [[620, 0, 0.06], [900, 0.07, 0.09]],
+        // the vending machine: a key, the coil's motor, the snack landing, an empty slot, the tubes coming on
+        key: [[980, 0, 0.035]],
+        motor: Array.from({ length: 11 }, (_, i) => [i % 2 ? 92 : 78, i * 0.075, 0.07]),
+        thud: [[96, 0, 0.09], [62, 0.05, 0.14]],
+        buzz: [[130, 0, 0.13], [130, 0.18, 0.2]],
+        tubes: [[118, 0, 0.05], [118, 0.16, 0.05], [118, 0.32, 0.3]],
       }[kind]
       if (!notes) return
       for (const [hz, at, len] of notes) {
