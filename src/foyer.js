@@ -18,7 +18,8 @@ import { createMirror } from './mirror.js'
 import { skyMaterial, archPoints, archWindow, moonShaft } from './foyerSky.js'
 import { chandelier, column, urn, runner, coffers } from './foyerDecor.js'
 import { arenaStation } from './foyerWings.js'
-import { toolboxStation, TOOLBOX_HOLE } from './foyerToolbox.js'
+import { toolboxStation } from './foyerToolbox.js'
+import { TOOLBOX_HOLE } from './toolboxMachine.js'
 import { centerpiece } from './foyerCenterpiece.js'
 
 const HALF_W = 12

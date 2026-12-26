@@ -251,7 +251,11 @@ export function centerpiece({ add, basic, additive, wash, brass, marble, env, ma
     const mat = basic(0xb8b8b8, { map: posterOf(p) })
     const poster = at(new THREE.Mesh(posterGeo, mat), 0, 0, 0.012, f)
     poster.userData = { wing: p.wing, slug: p.slug }
-    hitTargets.push(poster)
+    // the same picture on the back: you pass behind the frames on the way to the Toolbox
+    const back = at(new THREE.Mesh(posterGeo, mat), 0, 0, -0.012, f)
+    back.rotation.y = Math.PI
+    back.userData = poster.userData
+    hitTargets.push(poster, back)
     const below = FRAME_Y - FRAME_H / 2 - 0.11
     const post = at(new THREE.Mesh(postGeo, brass), 0, 0.11 + below / 2, RING_R - 0.012, holder)
     post.scale.y = below

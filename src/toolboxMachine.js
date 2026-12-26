@@ -29,6 +29,25 @@ export const slotAt = (i) => ({
   y: G.y - G.h / 2 + 0.09 + (2 - Math.floor(i / 3)) * MACHINE.row,
 })
 
+/** The marble plinth it stands on (its height), and how far it stands out of the museum's wall. */
+export const PLINTH = 0.16
+export const PROUD = 0.16
+/** What to cut out of the wall for it, from the floor. */
+export const TOOLBOX_HOLE = { w: MACHINE.w - 0.1, h: MACHINE.h + PLINTH - 0.06 }
+
+/** The machine's glow on the wall around it: a W by H sheet, origin at the middle of its foot, with the machine cut out. */
+export function haloGeometry(w, h, y) {
+  const at = (pts) => pts.map(([a, b]) => new THREE.Vector2(a, b))
+  const sheet = new THREE.Shape(at([[-w / 2, y - h / 2], [w / 2, y - h / 2], [w / 2, y + h / 2], [-w / 2, y + h / 2]]))
+  const r = TOOLBOX_HOLE.w / 2
+  const top = TOOLBOX_HOLE.h - PLINTH
+  sheet.holes.push(new THREE.Path(at([[-r, 0], [-r, top], [r, top], [r, 0]])))
+  const geo = new THREE.ShapeGeometry(sheet)
+  const { position, uv } = geo.attributes
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, position.getX(i) / w + 0.5, (position.getY(i) - y) / h + 0.5)
+  return geo
+}
+
 /** Where to stand for a page of W by H: the point on the glass you face, and how tall the view is there. */
 export function standAt(W, H) {
   const aspect = W / H
@@ -207,7 +226,7 @@ function round(ctx, x, y, w, h, r) {
  */
 export function buildMachine({ works, name, env = null, std = (o) => new THREE.MeshStandardMaterial({ envMap: env, roughness: 0.5, metalness: 0, ...o }), printed = false }) {
   const root = new THREE.Group()
-  const enamel = std({ color: 0xb8281f, roughness: 0.26, envMapIntensity: 0.55 })
+  const enamel = std({ color: 0xba1a12, roughness: 0.26, envMapIntensity: 0.3 })
   const enamelDark = std({ color: 0x7c1812, roughness: 0.4, envMapIntensity: 0.35 })
   const steel = std({ color: 0x9aa4ae, roughness: 0.35, metalness: 0.35, envMapIntensity: 0.6 })
   const brushed = canvasTexture(256, 64, (ctx, w, h) => {

@@ -355,8 +355,8 @@ export function createArenaSky({ host, folders, tag, reducedMotion, lowPower, so
   let floorR = 1
   let floorY = 0
   function resize() {
-    W = host.clientWidth || 1
-    H = host.clientHeight || 1
+    W = host.clientWidth || innerWidth // it's measured before it's shown, too (prepare)
+    H = host.clientHeight || innerHeight
     L = layout(W, H, folders.length)
     renderer.setSize(W, H, false)
     camera.aspect = W / H
@@ -728,6 +728,12 @@ export function createArenaSky({ host, folders, tag, reducedMotion, lowPower, so
   watch.observe(host)
 
   return {
+    /** Get everything onto the graphics card before the visit, so the desktop opens without a pause. */
+    async prepare() {
+      resize()
+      await renderer.compileAsync(scene, camera)
+      if (!on) renderer.render(scene, camera)
+    },
     start() {
       if (on) return
       on = true

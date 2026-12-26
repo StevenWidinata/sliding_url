@@ -5,14 +5,9 @@
 import * as THREE from 'three'
 import { canvasTexture } from './materials.js'
 import { matte } from './pbr.js'
-import { buildMachine, standAt, MACHINE } from './toolboxMachine.js'
+import { buildMachine, haloGeometry, standAt, MACHINE, PLINTH, PROUD } from './toolboxMachine.js'
 
-const PLINTH = 0.16
-const PROUD = 0.16 // how far it stands out of the wall
 const IDLE = 0.55 // the shelves' light when nobody is looking
-
-/** What to cut out of the wall for it. */
-export const TOOLBOX_HOLE = { w: MACHINE.w - 0.1, h: MACHINE.h + PLINTH - 0.06 }
 
 export function toolboxStation({ add, additive, basic, wash, marble, x, wing, works, wallZ }) {
   // the foyer's cheap matte materials instead of the room's reflective ones
@@ -29,7 +24,7 @@ export function toolboxStation({ add, additive, basic, wash, marble, x, wing, wo
   plinth.receiveShadow = true
 
   // its light on the wall around it and on the floor in front
-  const halo = add(new THREE.Mesh(new THREE.PlaneGeometry(4.6, 5.2), additive(wash, 0xffb27a, 0.2)), x, PLINTH + 1.3, wallZ + 0.004)
+  const halo = add(new THREE.Mesh(haloGeometry(4.6, 5.2, 1.3), additive(wash, 0xffb27a, 0.2)), x, PLINTH, wallZ + 0.004)
   const pool = new THREE.Mesh(new THREE.PlaneGeometry(3, 2.6), additive(wash, 0xffcf94, 0.14))
   pool.rotation.x = -Math.PI / 2
   add(pool, x, 0.008, z + 0.75)
@@ -60,7 +55,8 @@ export function toolboxStation({ add, additive, basic, wash, marble, x, wing, wo
       [halo.material, 0.2, 0.36],
       [pool.material, 0.14, 0.26],
     ],
-    setHover: (k) => light(IDLE + (1 - IDLE) * Math.round(k * 40) / 40),
+    // shelf by shelf from the top
+    setHover: (k) => [0, 1, 2].forEach((row) => machine.light(row, IDLE + (1 - IDLE) * Math.round(Math.min(1, Math.max(0, (k - row * 0.2) / 0.6)) * 40) / 40)),
     hit: { w: MACHINE.w, h: top + 0.6 },
     /** Where to stand so the view matches the Toolbox's own: a point on the glass and how tall the view is there. */
     view(w, h) {

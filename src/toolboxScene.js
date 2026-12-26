@@ -2,8 +2,8 @@
 // tips off its shelf and drops, the flap swings, and the snack comes up to you, turning once.
 // The page lays its real buttons over the slots and the control panel (see toolbox.js).
 import * as THREE from 'three'
-import { buildMachine, standAt, MACHINE } from './toolboxMachine.js'
-import { roomEnvironment } from './pbr.js'
+import { buildMachine, haloGeometry, standAt, MACHINE, PLINTH, PROUD, TOOLBOX_HOLE } from './toolboxMachine.js'
+import { matte, roomEnvironment } from './pbr.js'
 import { canvasTexture } from './materials.js'
 
 const FOV = 30
@@ -43,6 +43,7 @@ export function createToolboxScene({ host, works, name, reducedMotion, lowPower,
   renderer.setPixelRatio(Math.min(devicePixelRatio, lowPower ? 1.5 : 2))
   renderer.setClearColor(0x0d1b2a)
 
+  let dirty = true // something changed: draw again
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 40)
   const machine = buildMachine({ works, name, env: roomEnvironment(renderer) })
@@ -52,40 +53,41 @@ export function createToolboxScene({ host, works, name, reducedMotion, lowPower,
   key.position.set(-1.6, 3.2, 4)
   scene.add(key)
 
-  // ---------- the corner of the museum it stands in: the foyer's blue plaster and dark floor ----------
-  const wallMat = new THREE.MeshBasicMaterial({
-    map: canvasTexture(512, 256, (ctx, w, h) => {
-      ctx.fillStyle = '#122338'
-      ctx.fillRect(0, 0, w, h)
-      // the machine's own light on the plaster around it
-      const g = ctx.createRadialGradient(w / 2, h * 0.52, 40, w / 2, h * 0.52, w * 0.42)
-      g.addColorStop(0, 'rgba(255,190,130,.2)')
-      g.addColorStop(0.5, 'rgba(255,180,120,.05)')
-      g.addColorStop(1, 'rgba(255,190,130,0)')
+  // ---------- the bay of the museum it stands in, as it is in the foyer (see foyer.js) ----------
+  const put = (geo, mat, x, y, z) => {
+    const m = new THREE.Mesh(geo, mat)
+    m.position.set(x, y, z)
+    scene.add(m)
+    return m
+  }
+  const wallZ = -PROUD
+  const tiled = (url, srgb) => {
+    const t = new THREE.TextureLoader().load(url, () => (dirty = true))
+    t.wrapS = t.wrapT = THREE.RepeatWrapping
+    t.repeat.set(0.32, 0.32)
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace
+    return t
+  }
+  const wall = new THREE.Shape([[-6, 0], [6, 0], [6, 5], [-6, 5]].map(([x, y]) => new THREE.Vector2(x, y)))
+  const hw = TOOLBOX_HOLE.w / 2
+  wall.holes.push(new THREE.Path([[-hw, 0.01], [-hw, TOOLBOX_HOLE.h], [hw, TOOLBOX_HOLE.h], [hw, 0.01]].map(([x, y]) => new THREE.Vector2(x, y))))
+  put(new THREE.ShapeGeometry(wall), matte({ map: tiled('/models/wall.webp', true), normalMap: tiled('/models/wall-normal.webp'), color: 0x174068 }), 0, -PLINTH, wallZ)
+  // the machine's own light on the plaster around it
+  const halo = new THREE.MeshBasicMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    map: canvasTexture(256, 256, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(w / 2, h / 2, w * 0.1, w / 2, h / 2, w / 2)
+      g.addColorStop(0, 'rgb(48,34,28)')
+      g.addColorStop(1, 'rgb(0,0,0)')
       ctx.fillStyle = g
       ctx.fillRect(0, 0, w, h)
     }),
   })
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), wallMat)
-  wall.position.set(0, 1.2, -MACHINE.depth)
-  scene.add(wall)
-  const skirting = new THREE.Mesh(new THREE.BoxGeometry(10, 0.16, 0.04), new THREE.MeshBasicMaterial({ color: 0x35404e }))
-  skirting.position.set(0, 0.08, -MACHINE.depth + 0.02)
-  scene.add(skirting)
-  const floorMat = new THREE.MeshBasicMaterial({
-    map: canvasTexture(512, 512, (ctx, w, h) => {
-      ctx.fillStyle = '#0c131c'
-      ctx.fillRect(0, 0, w, h)
-      const g = ctx.createRadialGradient(w / 2, h * 0.3, 10, w / 2, h * 0.3, w * 0.4)
-      g.addColorStop(0, 'rgba(255,205,140,.22)')
-      g.addColorStop(1, 'rgba(255,205,140,0)')
-      ctx.fillStyle = g
-      ctx.fillRect(0, 0, w, h)
-    }),
-  })
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(5, 5).rotateX(-Math.PI / 2), floorMat)
-  floor.position.set(0, 0, -MACHINE.depth + 2.5)
-  scene.add(floor)
+  put(haloGeometry(4.6, 5.2, 1.3), halo, 0, 0, wallZ + 0.004)
+  const marble = matte({ color: 0x958b8e }, 0.75)
+  for (const x of [-1.7, 1.85]) for (const [w, h, d, y] of [[0.42, 5, 0.09, 3], [0.56, 0.5, 0.15, 0.25]]) put(new THREE.BoxGeometry(w, h, d), marble, x, y - PLINTH, wallZ + d / 2)
+  put(new THREE.BoxGeometry(MACHINE.w + 0.24, PLINTH, PROUD + 0.12), marble, 0, -PLINTH / 2, wallZ + (PROUD + 0.12) / 2)
+  put(new THREE.PlaneGeometry(12, 6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0b1018 }), 0, -PLINTH, wallZ + 3)
 
   // the room steps back while you look at what you bought
   const dimMat = new THREE.MeshBasicMaterial({ color: 0x060b12, transparent: true, opacity: 0, depthWrite: false })
@@ -103,8 +105,8 @@ export function createToolboxScene({ host, works, name, reducedMotion, lowPower,
   const stand = { x: 0, y: 1.24 }
   let aside = 0 // how far the view steps aside for the page, in metres
   function resize() {
-    W = host.clientWidth || 1
-    H = host.clientHeight || 1
+    W = host.clientWidth || innerWidth // it's measured before it's shown, too (prepare)
+    H = host.clientHeight || innerHeight
     renderer.setSize(W, H, false)
     camera.aspect = W / H
     camera.updateProjectionMatrix()
@@ -127,7 +129,6 @@ export function createToolboxScene({ host, works, name, reducedMotion, lowPower,
   const turn = machine.slots.map((s) => s.coil.rotation.z)
   let flapV = 0
   let flapA = 0
-  let dirty = true
 
   const heroPos = new THREE.Vector3()
   const held = () => (portrait ? 1 : 1.9) // how much bigger it is in your hand
@@ -302,6 +303,13 @@ export function createToolboxScene({ host, works, name, reducedMotion, lowPower,
   }
 
   return {
+    /** Get everything onto the graphics card before the visit, so the room opens without a pause. */
+    async prepare() {
+      resize()
+      step(0)
+      await renderer.compileAsync(scene, camera)
+      if (!on) renderer.render(scene, camera)
+    },
     /** @param lit the tubes are already on (you walked up to it) */
     start(lit = false) {
       if (on) return

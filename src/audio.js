@@ -264,18 +264,21 @@ export function createAudio() {
         // the vending machine: a key, the coil's motor, the snack landing, an empty slot, the tubes coming on
         key: [[980, 0, 0.035]],
         motor: Array.from({ length: 11 }, (_, i) => [i % 2 ? 92 : 78, i * 0.075, 0.07]),
-        thud: [[96, 0, 0.09], [62, 0.05, 0.14]],
+        thud: [[190, 0, 0.16], [120, 0.04, 0.2]],
         buzz: [[130, 0, 0.13], [130, 0.18, 0.2]],
         tubes: [[118, 0, 0.05], [118, 0.16, 0.05], [118, 0.32, 0.3]],
       }[kind]
       if (!notes) return
+      const LEVELS = { click: 0.012, key: 0.01, motor: 0.014, thud: 0.09, buzz: 0.013, tubes: 0.008 }
       for (const [hz, at, len] of notes) {
         const o = ctx.createOscillator()
-        o.type = 'square'
+        // the snack landing is a soft knock that falls in pitch; everything else is a square blip
+        o.type = kind === 'thud' ? 'triangle' : 'square'
         o.frequency.setValueAtTime(hz, t + at)
+        if (kind === 'thud') o.frequency.exponentialRampToValueAtTime(hz * 0.4, t + at + len)
         const g = ctx.createGain()
         g.gain.setValueAtTime(0.0001, t + at)
-        g.gain.exponentialRampToValueAtTime(kind === 'click' ? 0.012 : 0.018, t + at + 0.005)
+        g.gain.exponentialRampToValueAtTime(LEVELS[kind] || 0.018, t + at + 0.005)
         g.gain.exponentialRampToValueAtTime(0.0001, t + at + len)
         o.connect(g).connect(sfx)
         o.start(t + at)

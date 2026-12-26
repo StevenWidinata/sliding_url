@@ -95,6 +95,14 @@ export function createToolbox({ works, wing, reducedMotion, lowPower = false, so
     })
   }
 
+  let prepared = null
+  /** Build the 3D ahead of the visit. */
+  const prepare = () =>
+    (prepared ??= (async () => {
+      if (scene === undefined) makeScene()
+      await scene?.prepare()
+    })().catch(() => {}))
+
   let isOpen = false
   let sites
   let lastFocus = null
@@ -351,6 +359,7 @@ export function createToolbox({ works, wing, reducedMotion, lowPower = false, so
 
   return {
     open,
+    prepare,
     close,
     has: (slug) => works.some((p) => p.slug === slug),
     get isOpen() {

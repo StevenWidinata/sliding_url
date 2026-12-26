@@ -1,8 +1,10 @@
 # sliding_url — Steven Widinata, Collected Works
 
-![The foyer: the Studio's doorway, the Arena's cobalt pixel door on the right, and on the left a marble statue carrying a TV in front of a window onto a moonlit sea](docs/foyer.jpg)
+![The foyer at night: the Studio's doorway in the middle, the Arena's cobalt pixel door on the right, the Toolbox's red vending machine on the left, and beyond it a marble statue carrying a TV in front of a window onto a moonlit sea](docs/foyer.jpg)
 
 ![The Arena: the word written in thick 3D letters with a rocket circling it, three pixel folders floating over a small planet with a cat and a dog in space helmets](docs/arena.jpg)
+
+![The Toolbox: a box of Recallzy flashcard biscuits held up in front of the vending machine, with the project's page beside it](docs/toolbox.jpg)
 
 A 3D museum that doubles as a directory of all my projects. Walk through a doorway into a curved hall where every project hangs on the walls, step up to a work, then visit the live site or read its code.
 
@@ -10,7 +12,7 @@ A 3D museum that doubles as a directory of all my projects. Walk through a doorw
 
 - **Doorway entrance**: a museum at night. Tall arched windows look out on a moonlit sea, the roof is glass, and real lights (the moon, two chandeliers, the television) light deep blue plaster, veined marble and a polished chequered floor. Brass letters name the show above a classical doorway; through it you see No. 01, and Enter walks you into the Studio. Move the pointer and you lean, so the windows and the statue slide past each other. On a phone the view looks around by itself.
 - **The statue**: in the bay on the far left, a 3D scan of Harriet Hosmer's *Zenobia in Chains* carries an old television on her head, and around the pedestal turns a carousel of every work in small brass frames. The frame passing the front is the one on the TV, which plays that work's recording, flicks to static between channels and tints the light around it with the picture's colour. Point at a frame and the carousel stops, the TV tunes to it and a label names it; click a frame (or the TV) to walk straight to that work, in the hall, on the Arena's desktop or in the Toolbox's machine.
-- **The Toolbox's door**: to the left, the vending machine itself stands in the wall with its shelves lit. Picking it walks you up to the glass, to the exact spot where the Toolbox begins.
+- **The Toolbox's door**: to the left, the vending machine itself stands in the wall with its shelves lit. Picking it walks you up to the glass, to the exact spot where the Toolbox begins. The rooms behind the side doors are built while you stand in the foyer, so they open without a pause.
 - **The Arena's door**: to the right, an opening onto the Arena's cobalt sky in a cream frame with stepped pixel corners, under a lit pixel sign. Inside, a pixel mural (a rocket, a satellite, a UFO) over a cream desk with a pixel cat, a trophy and a monitor showing the Arena. Picking it walks you in and sits you down until the screen fills the view, then the real desktop takes over.
 - **The hall** (Three.js): a ring-shaped picture gallery with no end, under a glass vault, with marble ribs, a diamond marble floor, and olive trees, benches and urns between the works. Works hang zig-zag on the inner and outer painted walls, each in a gold frame with a white mat under a brass picture light. Clouds pass over in the light theme and stars in the dark one. Scroll, swipe up, drag or use ↑ ↓ to walk; you stop softly at each work, and phones lean toward it. A project page hangs its work on the same painted wall.
 - **Three rooms, three doors**: the main door opens on the **Studio**, the hall of everything I built. The door on the right opens on the **Arena**, the works built for competitions, and the one on the left on the **Toolbox**, the tools I built to help me work.

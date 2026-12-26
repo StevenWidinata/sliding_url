@@ -72,10 +72,13 @@
 
 .toolbox__intro {
   position: absolute;
-  left: 24px;
-  top: 24px;
-  width: min(208px, calc((100vw - 88vh) / 2 - 40px));
-  min-width: 152px;
+  left: max(24px, env(safe-area-inset-left));
+  top: 16px;
+  width: min(224px, calc((100vw - 88vh) / 2 - 40px));
+  min-width: 168px;
+  padding: 12px 16px 16px;
+  border-radius: 8px;
+  background: #14263a;
   transition: opacity 0.25s var(--t-ease);
 }
 
@@ -136,9 +139,12 @@
   top: 0;
 }
 
+/* amber edged with ink: the shelves behind it are cream */
 .toolbox .slot:focus-visible {
-  outline-offset: -4px;
+  z-index: 1;
+  outline-offset: 0;
   border-radius: 8px;
+  box-shadow: 0 0 0 6px var(--t-ink);
 }
 
 .slot__tag {
@@ -464,6 +470,17 @@
 
 /* short screens: a slimmer picture, so the facts show too */
 @media (max-height: 800px) and (min-width: 720px) {
+  .slot__tag {
+    gap: 5px;
+    height: 24px;
+    padding: 0 6px 0 3px;
+    font-size: 12px;
+  }
+
+  .slot__tag b {
+    padding: 1px 4px;
+  }
+
   .pack__screen video,
   .pack__screen img {
     aspect-ratio: 24 / 9;
@@ -507,6 +524,8 @@
 
 .is-flat .toolbox__intro {
   position: static;
+  padding: 0;
+  background: none;
   grid-column: 1 / -1;
   width: auto;
 }

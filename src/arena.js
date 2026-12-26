@@ -121,6 +121,13 @@ export function createArena({ competitions, reducedMotion, lowPower = false, sou
     })
     if (!sky) flatDesk()
   }
+  let prepared = null
+  /** Build the 3D ahead of the visit. */
+  const prepare = () =>
+    (prepared ??= (async () => {
+      if (sky === undefined) makeSky()
+      await sky?.prepare()
+    })().catch(() => {}))
   /** The same desk drawn flat. */
   function flatDesk() {
     desk.classList.add('is-flat')
@@ -647,6 +654,7 @@ export function createArena({ competitions, reducedMotion, lowPower = false, sou
 
   return {
     open,
+    prepare,
     close,
     has: (slug) => works.some((p) => p.slug === slug),
     get isOpen() {

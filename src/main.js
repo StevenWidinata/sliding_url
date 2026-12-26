@@ -36,6 +36,7 @@ let enter = () => {}
 // the wing doors in the foyer become clickable once the entrance is ready
 let introReady = false
 let foyerTarget = null
+let warmRooms = () => {} // builds the other rooms while the visitor stands in the foyer
 // the rooms besides the hall, and what's in them. A link into one (/#arena, /#arena/slug, or just its
 // work's /#slug) makes Enter go there.
 const ROOMS = { arena: arenaWorks, toolbox: toolboxWorks }
@@ -57,6 +58,7 @@ const intro = createIntro({
   onReady: () => {
     introReady = true
     foyerTarget?.setFoyerPickable(true)
+    warmRooms()
     // phones want the sound set up inside the tap itself
     if (matchMedia('(pointer: fine)').matches) (window.requestIdleCallback || setTimeout)(() => audio.prepare(), { timeout: 1200 })
   },
@@ -284,6 +286,21 @@ async function boot() {
     enterHooks.push(() => tilt.request())
   }
 
+  // the rooms behind the side doors, one after the other, so they open without a pause: each while the
+  // pointer rests, when a short stutter can't be felt. Weak devices wait until a door is picked.
+  let moved = 0
+  window.addEventListener('pointermove', () => (moved = performance.now()), { passive: true })
+  warmRooms = async () => {
+    if (!hasWebGL || lowPower) return
+    for (const id of linkedRoom === 'arena' ? ['arena', 'toolbox'] : ['toolbox', 'arena']) {
+      do await new Promise((r) => setTimeout(r, 700))
+      while (!entered && performance.now() - moved < 500)
+      if (entered) return
+      await rooms[id].prepare()
+    }
+  }
+  if (introReady) warmRooms()
+
   gallery.setInteractive(false)
   hud.setVisible(false)
   gallery.start()
@@ -305,6 +322,9 @@ async function boot() {
     if (rooms[wing]) {
       // the gallery walks to the room's door and emits 'through' when it gets there
       if (!hasWebGL) rooms[wing].open(roomSlug)
+      else rooms[wing].prepare() // if the foyer hadn't got to it yet
+      // its tubes come on as you set off (once the sound has started)
+      if (hasWebGL && wing === 'toolbox' && !reducedMotion) setTimeout(() => audio.blip('tubes'), 350)
       gallery.playIntro(2.8, wing)
       return
     }
