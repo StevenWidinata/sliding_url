@@ -47,6 +47,14 @@ const STEPS = {
     await page.locator('.session-row').first().waitFor({ timeout: 60000 })
     await sleep(3500)
   },
+  async v_grade(page) {
+    // squeeze a few courses out first, so the poster shows what the tube does
+    for (let i = 0; i < 7; i++) {
+      await page.locator('button.tube').click()
+      await sleep(450)
+    }
+    await sleep(1800)
+  },
   async trustped(page) {
     // analyse the site's own example store and film the result
     const input = page.locator('input').first()
@@ -107,6 +115,12 @@ const SETUP = {
 
 // What happens during the recording, for sites with nothing to scroll.
 const CLIPS = {
+  async v_grade(page) {
+    for (let i = 0; i < 7; i++) {
+      await page.locator('button.tube').click()
+      await sleep(620)
+    }
+  },
   async divido(page) {
     // light up what each friend ate, ending on the one the page starts with
     for (const name of ['Dini', 'Sasa', 'Bima', 'Raka']) {

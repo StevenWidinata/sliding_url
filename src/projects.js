@@ -227,6 +227,19 @@ const works = [
     url: 'https://trasher-seven.vercel.app',
     github: 'StevenWidinata/trasher',
   },
+  {
+    slug: 'v_grade',
+    wing: 'toolbox',
+    code: 'C3',
+    title: 'Vgrade',
+    kicker: 'College grade calculator',
+    year: 2026,
+    description:
+      'Type in each assignment, mid and final score, and Vgrade works out the grade for every course, the IPS for each semester and the IPK overall. Squeeze the toothpaste tube and your courses come out as pills you can drag, throw and click. Sign in to keep your scores on every device.',
+    tech: ['React', 'TypeScript', 'Supabase', 'matter-js', 'Vite'],
+    url: 'https://vgrade-one.vercel.app',
+    github: 'StevenWidinata/v_grade',
+  },
 ]
 
 const order = (p) => {

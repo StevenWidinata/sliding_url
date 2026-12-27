@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { canvasTexture } from './materials.js'
 import { CODES } from './projects.js'
-import { snackOf } from './toolboxArt.js'
+import { snackOf, TUBE } from './toolboxArt.js'
 
 const TAU = Math.PI * 2
 
@@ -81,6 +81,29 @@ function bagGeometry(w, h, d) {
   return [skin(1), skin(-1)]
 }
 
+/** A squeeze tube's skin from y0 to y1: round at the shoulder, pressed flat at the crimp. The front half and the back half. */
+function tubeGeometry(w, d, y0, y1) {
+  const foot = (w * TUBE.foot) / 2
+  const skin = (side) => {
+    const g = new THREE.PlaneGeometry(1, 1, 24, 24)
+    const pos = g.attributes.position
+    for (let i = 0; i < pos.count; i++) {
+      const v = pos.getY(i) + 0.5
+      const a = pos.getX(i) * Math.PI
+      const flat = Math.min(1, v / (1 - TUBE.crimp))
+      const shoulder = v < 0.06 ? 0.72 + 0.28 * Math.sqrt(1 - (1 - v / 0.06) ** 2) : 1
+      const across = (foot + (w / 2 - foot) * v) * shoulder
+      const deep = ((d / 2) * Math.sqrt(1 - flat ** 1.6) + 0.003) * shoulder
+      pos.setXYZ(i, Math.sin(a) * across, y0 + v * (y1 - y0), side * Math.cos(a) * deep)
+      g.attributes.uv.setX(i, Math.sin(a) / 2 + 0.5) // printed flat, seen from the front
+    }
+    if (side < 0) g.index.array.reverse()
+    g.computeVertexNormals()
+    return g
+  }
+  return [skin(1), skin(-1)]
+}
+
 /** A snack as a small group standing on y = 0, facing +z. */
 function makeSnack(p, mats) {
   const s = snackOf(p)
@@ -127,6 +150,16 @@ function makeSnack(p, mats) {
       slab.push(piece)
     }
     put(mergeGeometries(slab), mats.paint('#5a3320', 0.45))
+  } else if (s.kind === 'tube') {
+    const cap = h * TUBE.cap
+    const [front, back] = tubeGeometry(w, d, cap, h)
+    put(front, print)
+    put(back, side)
+    // the ribbed cap it stands on
+    const r = w * 0.23
+    const parts = [new THREE.CylinderGeometry(r, r * 0.92, cap, 32).translate(0, cap / 2, 0)]
+    for (let i = 0; i < 20; i++) parts.push(box(0.004, cap * 0.7, 0.004, 0, cap * 0.52, r * 0.98).rotateY((i / 20) * TAU))
+    put(mergeGeometries(parts), mats.paint(TUBE.color, 0.4))
   } else {
     put(new THREE.BoxGeometry(w, h, d), [side, side, side, side, print, side], h / 2)
   }
@@ -351,7 +384,7 @@ export function buildMachine({ works, name, env = null, std = (o) => new THREE.M
     // a pack glows with its shelf's tube, on top of the light in the room
     const own = (o) => lit(row, std({ emissive: 0xffffff, emissiveIntensity: 0.42, ...o }))
     const mats = {
-      print: (map, kind) => own({ map, emissiveMap: map, roughness: { bag: 0.3, can: 0.28, box: 0.55, bar: 0.6 }[kind], envMapIntensity: kind === 'box' || kind === 'bar' ? 0.35 : 0.8 }),
+      print: (map, kind) => own({ map, emissiveMap: map, roughness: { bag: 0.3, can: 0.28, box: 0.55, bar: 0.6, tube: 0.35 }[kind], envMapIntensity: kind === 'box' || kind === 'bar' ? 0.35 : 0.8 }),
       paint: (color, roughness = 0.5) => own({ color, emissive: color, roughness }),
       metal: own({ color: 0xc4c8ce, emissive: 0x777777, metalness: 0.9, roughness: 0.3 }),
       metalBoth: own({ color: 0xa4a8ae, emissive: 0x555555, metalness: 0.9, roughness: 0.35, side: THREE.DoubleSide }),
