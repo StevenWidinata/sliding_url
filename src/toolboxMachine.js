@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { canvasTexture } from './materials.js'
 import { CODES } from './projects.js'
-import { snackOf, TUBE } from './toolboxArt.js'
+import { GUM, snackOf, TUBE } from './toolboxArt.js'
 
 const TAU = Math.PI * 2
 
@@ -150,6 +150,20 @@ function makeSnack(p, mats) {
       slab.push(piece)
     }
     put(mergeGeometries(slab), mats.paint('#5a3320', 0.45))
+  } else if (s.kind === 'gum') {
+    // a printed sleeve with five sticks poking out of its top, each with its coloured wrapper end
+    const sleeve = h * GUM.sleeve
+    put(new THREE.BoxGeometry(w, sleeve, d), [side, side, side, side, print, side], sleeve / 2)
+    const pitch = (w * 0.9) / GUM.sticks.length
+    const body = mats.paint('#f4f1ea', 0.5)
+    GUM.sticks.forEach(([color, out], i) => {
+      const x = -w * 0.45 + pitch * (i + 0.5)
+      const sw = pitch * 0.84
+      const bare = out * h
+      const end = bare * 0.42
+      put(box(sw, bare - end + 0.01, d * 0.6, x, 0, 0), body, sleeve + (bare - end) / 2 - 0.005)
+      put(box(sw, end, d * 0.6, x, 0, 0), mats.paint(color, 0.45), sleeve + bare - end / 2)
+    })
   } else if (s.kind === 'tube') {
     const cap = h * TUBE.cap
     const [front, back] = tubeGeometry(w, d, cap, h)
@@ -384,7 +398,7 @@ export function buildMachine({ works, name, env = null, std = (o) => new THREE.M
     // a pack glows with its shelf's tube, on top of the light in the room
     const own = (o) => lit(row, std({ emissive: 0xffffff, emissiveIntensity: 0.42, ...o }))
     const mats = {
-      print: (map, kind) => own({ map, emissiveMap: map, roughness: { bag: 0.3, can: 0.28, box: 0.55, bar: 0.6, tube: 0.35 }[kind], envMapIntensity: kind === 'box' || kind === 'bar' ? 0.35 : 0.8 }),
+      print: (map, kind) => own({ map, emissiveMap: map, roughness: { bag: 0.3, can: 0.28, box: 0.55, bar: 0.6, tube: 0.35, gum: 0.5 }[kind], envMapIntensity: kind === 'box' || kind === 'bar' || kind === 'gum' ? 0.35 : 0.8 }),
       paint: (color, roughness = 0.5) => own({ color, emissive: color, roughness }),
       metal: own({ color: 0xc4c8ce, emissive: 0x777777, metalness: 0.9, roughness: 0.3 }),
       metalBoth: own({ color: 0xa4a8ae, emissive: 0x555555, metalness: 0.9, roughness: 0.35, side: THREE.DoubleSide }),

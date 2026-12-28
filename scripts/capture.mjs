@@ -83,6 +83,26 @@ const STEPS = {
 
 // Per-site preparation before the page loads.
 const SETUP = {
+  /** Workly keeps applications in the browser: start it with a board of sample applications. */
+  async workly(page) {
+    await page.addInitScript(() => {
+      if (localStorage.getItem('workly.data.v1')) return
+      const at = new Date(Date.now() - 9 * 86400000).toISOString()
+      const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10)
+      const rows = [
+        ['Xendit', 'Software Engineer Intern', 'wishlist', day(30)], ['Ruangguru', 'Content Intern', 'wishlist', day(40)],
+        ['Gojek', 'Backend Intern', 'ready', day(5)], ['Traveloka', 'UX Research Intern', 'submitted', day(2)],
+        ['Grab', 'Data Analyst Intern', 'submitted', day(12)], ['Bukalapak', 'Product Intern', 'assessment', day(3)],
+        ['Tokopedia', 'Data Intern', 'interviewing', day(9)], ['DANA', 'Mobile Intern', 'interviewing', day(14)],
+        ['Shopee', 'PM Intern', 'offer', null], ['Blibli', 'QA Intern', 'rejected', null],
+      ]
+      const applications = rows.map(([company, role, status, deadline], i) => ({
+        id: `sample-${i}`, company, role, status, term: 'Summer 2027', location: 'Jakarta', deadline, interviewAt: null,
+        nextStep: '', nextStepDue: null, postingUrl: '', resumeLabel: '', notes: '', createdAt: at, updatedAt: at, statusChangedAt: at,
+      }))
+      localStorage.setItem('workly.data.v1', JSON.stringify({ version: 1, applications, events: [] }))
+    })
+  },
   /** Trasher needs a camera: give it a canvas showing an empty desk, and a can when __showItem(true) is called. */
   async trasher(page) {
     const can = readFileSync(new URL('./fixtures/can.jpg', import.meta.url)).toString('base64')
@@ -115,6 +135,16 @@ const SETUP = {
 
 // What happens during the recording, for sites with nothing to scroll.
 const CLIPS = {
+  async workly(page) {
+    // point at the sticks in the pack one by one, each naming its application
+    const sticks = page.locator('.pack__stick')
+    const n = await sticks.count()
+    for (let i = n - 1; i >= Math.max(0, n - 6); i--) {
+      await sticks.nth(i).hover()
+      await sleep(900)
+    }
+    await page.mouse.move(640, 600)
+  },
   async v_grade(page) {
     for (let i = 0; i < 7; i++) {
       await page.locator('button.tube').click()

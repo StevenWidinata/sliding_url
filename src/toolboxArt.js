@@ -231,6 +231,56 @@ function tube(ctx, w, h) {
   }
 }
 
+/**
+ * Workly: a slim pack of stick gum, one stick per application. Five sticks poke out of the top, their
+ * wrapper ends in Workly's status colours; the label lists what's in the pack.
+ * sleeve: the printed sleeve's share of the height; sticks: [wrapper colour, how far it pokes out, as a share of the height].
+ */
+export const GUM = {
+  sleeve: 0.83,
+  sticks: [['#d8d8d4', 0.13], ['#d8d8d4', 0.1], ['#94948e', 0.16], ['#c8326a', 0.12], ['#23885c', 0.15]],
+  pink: '#c8326a',
+}
+
+function gum(ctx, w, h) {
+  ctx.fillStyle = GUM.pink
+  ctx.fillRect(0, 0, w, h)
+  // the torn-open top of the wrapper, with the zigzag Workly's sticks have on their ends
+  ctx.fillStyle = '#8f1f49'
+  ctx.fillRect(0, 0, w, 58)
+  ctx.fillStyle = GUM.pink
+  ctx.beginPath()
+  ctx.moveTo(0, 58)
+  const teeth = 14
+  for (let i = 0; i <= teeth; i++) ctx.lineTo((w * i) / teeth, i % 2 ? 40 : 58)
+  ctx.lineTo(w, 70)
+  ctx.lineTo(0, 70)
+  ctx.fill()
+  type(ctx, 'Workly', w / 2, 212, { size: 132, weight: 900, color: '#ffffff', align: 'center', maxW: w - 80 })
+  type(ctx, 'Internship gum', w / 2, 272, { size: 42, weight: 600, color: '#ffd9e6', align: 'center', maxW: w - 90 })
+  // the label: what's in the pack, like a wrapper's ingredients
+  const x = 44
+  const y = 316
+  const lw = w - 88
+  const rows = [['#d8d8d4', 'Wishlist', '2'], ['#94948e', 'Submitted', '1'], ['#c8326a', 'Interviewing', '1'], ['#23885c', 'Offer', '1']]
+  const rh = 66
+  round(ctx, x, y, lw, 74 + rows.length * rh, 18)
+  ctx.fillStyle = '#ffffff'
+  ctx.fill()
+  type(ctx, 'In this pack', x + 26, y + 52, { size: 34, weight: 700, color: '#19191b', maxW: lw - 52 })
+  rows.forEach(([color, name, n], i) => {
+    const cy = y + 74 + rh * i + rh / 2
+    ctx.fillStyle = 'rgba(25,25,27,.09)'
+    ctx.fillRect(x + 22, cy - rh / 2, lw - 44, 2)
+    round(ctx, x + 26, cy - 22, 16, 44, 4)
+    ctx.fillStyle = color
+    ctx.fill()
+    type(ctx, name, x + 60, cy + 13, { size: 36, weight: 500, color: '#19191b', maxW: lw - 150 })
+    type(ctx, n, x + lw - 26, cy + 13, { size: 38, weight: 700, color: '#19191b', align: 'right' })
+  })
+  type(ctx, 'One stick per application', w / 2, h - 34, { size: 34, weight: 600, color: '#ffffff', align: 'center', maxW: w - 60 })
+}
+
 /** A tube's proportions: its cap as a share of the height, its foot as a share of the width, the crimp as a share of the print. */
 export const TUBE = { cap: 0.14, foot: 0.72, crimp: 0.09, color: '#fb6546' }
 
@@ -248,6 +298,7 @@ export const SNACKS = {
   recallzy: { kind: 'box', art: biscuits, w: 512, h: 640, size: [0.288, 0.36, 0.08], side: '#5b21b6' },
   divido: { kind: 'bar', art: chocolate, w: 512, h: 640, size: [0.225, 0.36, 0.034], side: '#8fb5a9' },
   v_grade: { kind: 'tube', art: tube, w: 512, h: 700, size: [0.23, 0.372, 0.13], side: '#0b8a5b' },
+  workly: { kind: 'gum', art: gum, w: 512, h: 736, size: [0.2, 0.36, 0.05], side: '#a8285a' },
 }
 export const snackOf = (p) => SNACKS[p.slug] || { kind: 'box', art: plain, w: 512, h: 640, size: [0.28, 0.35, 0.08], side: '#cdbf9f' }
 
@@ -300,5 +351,21 @@ export function drawSnack(canvas, p) {
     ctx.quadraticCurveTo(foot, wall, foot, wall * 0.94)
     ctx.clip()
     ctx.drawImage(art, 0, 0, w, wall)
+  } else if (s.kind === 'gum') {
+    // the sticks poking out of the top, then the sleeve
+    const top = h * (1 - GUM.sleeve)
+    const pitch = (w * 0.9) / GUM.sticks.length
+    GUM.sticks.forEach(([color, out], i) => {
+      const sx = w * 0.05 + pitch * i + pitch * 0.08
+      const sw = pitch * 0.84
+      const sy = top - out * h
+      ctx.fillStyle = '#f4f1ea'
+      round(ctx, sx, sy, sw, top - sy + 4, sw * 0.12)
+      ctx.fill()
+      ctx.fillStyle = color
+      round(ctx, sx, sy, sw, (top - sy) * 0.42, sw * 0.12)
+      ctx.fill()
+    })
+    ctx.drawImage(art, 0, top, w, h - top)
   } else ctx.drawImage(art, 0, 0, w, h)
 }

@@ -240,6 +240,19 @@ const works = [
     url: 'https://vgrade-one.vercel.app',
     github: 'StevenWidinata/v_grade',
   },
+  {
+    slug: 'workly',
+    wing: 'toolbox',
+    code: 'C2',
+    title: 'Workly',
+    kicker: 'Internship application tracker',
+    year: 2026,
+    description:
+      'Every internship application is a stick of gum on a board that runs from Wishlist to Offer, with its deadline, interview and next step. Paste the posting\'s link and it fills in the company, role and closing date, and it reminds you to follow up after three quiet weeks. Bring your spreadsheet in, sign in to keep it on every device. In English and Bahasa Indonesia.',
+    tech: ['React', 'TypeScript', 'Neon', 'Vercel Functions', 'Vite'],
+    url: 'https://workly-id.vercel.app',
+    github: 'StevenWidinata/workly',
+  },
 ]
 
 const order = (p) => {
