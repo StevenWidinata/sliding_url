@@ -30,11 +30,27 @@ async function checkWithRetry(url) {
   return second.ok ? second : first
 }
 
-export async function GET() {
+// The CDN answers most requests, but a visitor can talk it out of its cache; this keeps those from
+// reaching the sites more than once a minute (per running instance).
+const FRESH_MS = 60_000
+let latest = null // { at, report }
+
+function report() {
+  if (!latest || Date.now() - latest.at > FRESH_MS) latest = { at: Date.now(), report: checkAll() }
+  return latest.report
+}
+
+async function checkAll() {
   const live = projects.filter((p) => p.url)
   const entries = await Promise.all(live.map(async (p) => [p.slug, await checkWithRetry(p.url)]))
+  return { checkedAt: new Date().toISOString(), sites: Object.fromEntries(entries) }
+}
+
+export async function GET(request) {
+  // every different query string is a new entry in the CDN's cache: turn them away before any work
+  if (new URL(request.url).search) return Response.json({ error: 'This address takes no parameters.' }, { status: 400 })
   return Response.json(
-    { checkedAt: new Date().toISOString(), sites: Object.fromEntries(entries) },
+    await report(),
     {
       headers: {
         // cache at the edge for a minute so visitors don't hammer the sites

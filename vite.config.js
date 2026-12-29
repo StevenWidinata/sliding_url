@@ -1,4 +1,9 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
+
+// `npm run preview` sends the same security headers as Vercel, so a policy that breaks something shows up here first.
+const { headers } = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8'))
+const everywhere = Object.fromEntries(headers.find((h) => h.source === '/(.*)').headers.map((h) => [h.key, h.value]))
 
 // Serve the Vercel function in /api locally too, so `npm run dev` and `npm run preview`
 // behave like production without needing `vercel dev`.
@@ -27,6 +32,7 @@ function localApi() {
 
 export default defineConfig({
   plugins: [localApi()],
+  preview: { headers: everywhere },
   build: {
     chunkSizeWarningLimit: 900, // three.js is one big chunk; that's expected
   },
