@@ -420,6 +420,8 @@ export function createFoyer({ door, works, wings, posterOf, renderer, manager, l
       for (const o of scenery) o.visible = v
       if (reflector) reflector.visible = false // update() brings it back
     },
+    /** Settles once the scans have arrived, or failed to. */
+    built: piece.built,
     get mirror() {
       return reflector
     },

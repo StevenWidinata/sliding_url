@@ -988,6 +988,30 @@ export function createGallery({ container, projects, works = projects, manager, 
     on(type, fn) {
       listeners[type].push(fn)
     },
+    /**
+     * Compile the shaders before the first frame, off the main thread: drawing without this froze the
+     * page for seconds. Waits a little for the statue and the TV, whose shaders come with them.
+     */
+    async prepare() {
+      layout()
+      const within = (ms, job) => Promise.race([job, new Promise((r) => setTimeout(r, ms))])
+      await within(12000, (async () => {
+        await Promise.all([renderer.compileAsync(scene, camera), within(4000, foyer.built)])
+        await renderer.compileAsync(scene, camera)
+        // hand over the pictures that have arrived, a few at a time, instead of all in the first frame
+        const pictures = new Set()
+        scene.traverse((o) => {
+          for (const m of [o.material].flat()) for (const k in m || {}) if (m[k]?.isTexture && !m[k].isRenderTargetTexture && !m[k].isVideoTexture) pictures.add(m[k])
+        })
+        let since = performance.now()
+        for (const tex of pictures) {
+          if (tex.image) renderer.initTexture(tex)
+          if (performance.now() - since < 30) continue
+          await new Promise((r) => setTimeout(r))
+          since = performance.now()
+        }
+      })())
+    },
     start() {
       layout()
       clock.start()

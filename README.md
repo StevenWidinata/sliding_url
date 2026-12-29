@@ -53,4 +53,5 @@ Vite · vanilla JS · Three.js · Web Audio · a single Vercel Function (`api/st
 
 - Statue: *Zenobia in Chains* by Harriet Hosmer (c. 1859, Saint Louis Art Museum), scanned by Oliver Laric for [Three D Scans](https://threedscans.com). Reduced from 1.35 million triangles to 48,000.
 - Television, floor and plaster: [Poly Haven](https://polyhaven.com), CC0. The maker's name on the set was replaced.
+- Fonts: Archivo, Newsreader and Jersey 15, SIL Open Font License (texts in `src/fonts/`), served from this site.
 - Title letters: Gentilis, from the fonts that ship with three.js.

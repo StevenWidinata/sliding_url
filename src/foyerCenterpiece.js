@@ -148,6 +148,14 @@ export function centerpiece({ add, basic, additive, wash, brass, marble, env, ma
   // polished marble; COLOR_0 carries how deep in a fold each point sits
   const skin = lit({ color: 0xf1ece2, roughness: 0.42, vertexColors: true, envMap: env, envMapIntensity: 0.75 }, 0.4)
   const loader = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder)
+  const arrivals = [] // settle when each scan is in, or has failed
+  const arrival = () => {
+    let done
+    arrivals.push(new Promise((r) => (done = r)))
+    return done
+  }
+  const statueIn = arrival()
+  const setIn = arrival()
   const CROWN = STATUE_H * 0.962 // where the set's cushion rests on her
   loader.load(
     '/models/zenobia.glb',
@@ -171,9 +179,13 @@ export function centerpiece({ add, basic, additive, wash, brass, marble, env, ma
       })
       figure.add(body)
       onBuilt()
+      statueIn()
     },
     undefined,
-    () => (tv.position.y = 0), // no figure: stand the set on the pedestal
+    () => {
+      tv.position.y = 0 // no figure: stand the set on the pedestal
+      statueIn()
+    },
   )
 
   // ---------- the television ----------
@@ -193,7 +205,8 @@ export function centerpiece({ add, basic, additive, wash, brass, marble, env, ma
     })
     set.add(scene)
     onBuilt()
-  })
+    setIn()
+  }, undefined, setIn)
   const screenGeo = tubeGeometry(0.0015)
   // show the middle of the 16:10 picture: the tube is nearly square
   const uv = screenGeo.attributes.uv

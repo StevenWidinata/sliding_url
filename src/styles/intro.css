@@ -46,14 +46,8 @@
   display: grid;
   justify-items: center;
   pointer-events: auto;
-  opacity: 0;
-  transform: translateY(8px);
-  transition: opacity 0.6s var(--ease), transform 0.8s var(--ease);
-}
-
-.intro.is-in .intro__foot {
-  opacity: 1;
-  transform: none;
+  /* shown at once, not faded in: building the rooms starts right after the first paint and would hold a fade up */
+  transition: opacity 0.6s var(--ease);
 }
 
 .intro.is-leaving .intro__foot {

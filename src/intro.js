@@ -36,7 +36,6 @@ export function createIntro({ manager, count, wings = [], linked = null, reduced
   const load = root.querySelector('.intro__load')
   const btn = root.querySelector('.intro__enter')
   const label = root.querySelector('.intro__enter-label')
-  requestAnimationFrame(() => root.classList.add('is-in'))
 
   let progress = 0
   const setProgress = (p) => {
@@ -46,7 +45,11 @@ export function createIntro({ manager, count, wings = [], linked = null, reduced
   }
   const shownAt = performance.now()
   let isReady = false
+  let loaded = false // the pictures and models are in (or we've stopped waiting for them)
+  let booted = false // there's something behind the button to walk into
   const ready = () => {
+    loaded = true
+    if (!booted) return
     setProgress(1)
     const delay = Math.max(0, 1300 - (performance.now() - shownAt))
     setTimeout(() => {
@@ -63,7 +66,7 @@ export function createIntro({ manager, count, wings = [], linked = null, reduced
   manager.onLoad = ready
   manager.onError = () => {} // a missing poster should never block the entrance
   // nothing queued (or very slow network): never trap the visitor
-  setTimeout(() => !isReady && ready(), 9000)
+  setTimeout(() => !loaded && ready(), 9000)
 
   /** Leave the entrance through a wing's door (the main door when none is given). */
   const enter = (wing = null) => {
@@ -86,9 +89,12 @@ export function createIntro({ manager, count, wings = [], linked = null, reduced
 
   return {
     el: root,
-    ready,
     enter,
-    /** The 3D foyer is drawing behind: let it show through. */
-    sceneReady: () => root.classList.add('has-scene'),
+    /** Everything behind the entrance works. `scene`: the 3D foyer is drawing, so let it show through. */
+    booted({ scene }) {
+      booted = true
+      root.classList.toggle('has-scene', scene)
+      if (loaded || !scene) ready()
+    },
   }
 }

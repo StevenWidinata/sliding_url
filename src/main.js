@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import './styles/fonts.css'
 import './styles/base.css'
 import './styles/hud.css'
 import './styles/detail.css'
@@ -24,7 +25,7 @@ import { createToolbox } from './toolbox.js'
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 const lowPower = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4
-const hasWebGL = webglAvailable()
+let hasWebGL = webglAvailable()
 
 const theme = createTheme()
 
@@ -84,13 +85,34 @@ function galleryStub() {
   }
 }
 
+/** Let the entrance reach the screen before the long work of building the rooms (a hidden tab never paints). */
+const painted = () =>
+  Promise.race([
+    new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r)))),
+    new Promise((r) => setTimeout(r, 300)),
+  ])
+
+/** The 3D hall, or its stand-in when WebGL is missing or won't start (a blocked driver, too many tabs). */
+function openGallery() {
+  const container = document.getElementById('stage')
+  if (hasWebGL) {
+    try {
+      return createGallery({ container, projects, works: allWorks, manager, reducedMotion, lowPower })
+    } catch (err) {
+      console.warn('The 3D gallery could not start; showing the index instead.', err)
+      container.replaceChildren()
+      hasWebGL = false
+    }
+  }
+  return galleryStub()
+}
+
 async function boot() {
   // posters draw text with Archivo, so wait (briefly) for it
   await Promise.race([document.fonts.load('800 40px Archivo'), new Promise((r) => setTimeout(r, 2500))])
+  await painted()
 
-  const gallery = hasWebGL
-    ? createGallery({ container: document.getElementById('stage'), projects, works: allWorks, manager, reducedMotion, lowPower })
-    : galleryStub()
+  const gallery = openGallery()
   gallery.setTheme(theme.current)
   foyerTarget = gallery
   if (introReady) gallery.setFoyerPickable(true)
@@ -303,9 +325,8 @@ async function boot() {
 
   gallery.setInteractive(false)
   hud.setVisible(false)
+  if (hasWebGL) await gallery.prepare().catch(() => {}) // only a head start: the first frame compiles what's missing
   gallery.start()
-  if (hasWebGL) requestAnimationFrame(() => intro.sceneReady())
-  else intro.ready()
 
   enter = (wing = null) => {
     entered = true
@@ -345,6 +366,8 @@ async function boot() {
       reducedMotion ? 300 : 2600,
     )
   }
+
+  intro.booted({ scene: hasWebGL })
 }
 
 boot()
