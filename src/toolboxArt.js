@@ -281,6 +281,49 @@ function gum(ctx, w, h) {
   type(ctx, 'One stick per application', w / 2, h - 34, { size: 34, weight: 600, color: '#ffffff', align: 'center', maxW: w - 60 })
 }
 
+/**
+ * ML Study Room: a takeout pail of fortune cookies, because every model in it makes predictions.
+ * body: the pail's share of the height, the rest is its wire handle; foot: the bottom's width as a share of the top's.
+ */
+export const PAIL = { body: 0.8, foot: 0.74, wire: '#8b8f96' }
+
+function pail(ctx, w, h) {
+  ctx.fillStyle = '#fbf3e1'
+  ctx.fillRect(0, 0, w, h)
+  ctx.fillStyle = '#1d5fd0'
+  ctx.fillRect(0, 0, w, h * 0.47)
+  type(ctx, 'ML', w / 2, 178, { size: 190, weight: 900, color: '#ffffff', align: 'center' })
+  type(ctx, 'Fortune cookies', w / 2, 244, { size: 46, weight: 600, color: '#e4edfc', align: 'center', maxW: w - 130 })
+  // the cookie, with its prediction sticking out
+  ctx.save()
+  ctx.translate(w / 2, 412)
+  ctx.save()
+  ctx.rotate(-0.06)
+  ctx.fillStyle = '#d9c9a4'
+  ctx.fillRect(-150, 48, 300, 74)
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(-150, 42, 300, 74)
+  type(ctx, 'You will overfit', 0, 98, { size: 38, weight: 700, color: '#bf2436', align: 'center', maxW: 276 })
+  ctx.restore()
+  ctx.scale(112, 104)
+  const cookie = new Path2D('M-1 .3C-1.05-.5-.5-.9 0-.9S1.05-.5 1 .3C.95.72.45.66.13.2Q0 .04-.13.2C-.45.66-.95.72-1 .3z')
+  ctx.fillStyle = '#a5662a'
+  ctx.translate(0, 0.07)
+  ctx.fill(cookie)
+  ctx.translate(0, -0.07)
+  ctx.fillStyle = '#e5ab62'
+  ctx.fill(cookie)
+  // the fold, and the light on its shoulder
+  ctx.lineCap = 'round'
+  ctx.strokeStyle = '#b87732'
+  ctx.lineWidth = 0.06
+  ctx.stroke(new Path2D('M0 .1C-.04-.15-.16-.36-.36-.5'))
+  ctx.strokeStyle = '#f7d7a3'
+  ctx.lineWidth = 0.09
+  ctx.stroke(new Path2D('M.3-.68C.55-.6.74-.4.82-.14'))
+  ctx.restore()
+}
+
 /** A tube's proportions: its cap as a share of the height, its foot as a share of the width, the crimp as a share of the print. */
 export const TUBE = { cap: 0.14, foot: 0.72, crimp: 0.09, color: '#fb6546' }
 
@@ -299,6 +342,7 @@ export const SNACKS = {
   divido: { kind: 'bar', art: chocolate, w: 512, h: 640, size: [0.225, 0.36, 0.034], side: '#8fb5a9' },
   v_grade: { kind: 'tube', art: tube, w: 512, h: 700, size: [0.23, 0.372, 0.13], side: '#0b8a5b' },
   workly: { kind: 'gum', art: gum, w: 512, h: 736, size: [0.2, 0.36, 0.05], side: '#a8285a' },
+  ml: { kind: 'pail', art: pail, w: 512, h: 576, size: [0.27, 0.37, 0.17], side: '#fbf3e1' },
 }
 export const snackOf = (p) => SNACKS[p.slug] || { kind: 'box', art: plain, w: 512, h: 640, size: [0.28, 0.35, 0.08], side: '#cdbf9f' }
 
@@ -366,6 +410,21 @@ export function drawSnack(canvas, p) {
       round(ctx, sx, sy, sw, (top - sy) * 0.42, sw * 0.12)
       ctx.fill()
     })
+    ctx.drawImage(art, 0, top, w, h - top)
+  } else if (s.kind === 'pail') {
+    const top = h * (1 - PAIL.body)
+    ctx.strokeStyle = PAIL.wire
+    ctx.lineWidth = h * 0.014
+    ctx.beginPath()
+    ctx.ellipse(w / 2, top + h * 0.05, w * 0.42, top + h * 0.035, 0, Math.PI, Math.PI * 2)
+    ctx.stroke()
+    const foot = (w * (1 - PAIL.foot)) / 2
+    ctx.beginPath()
+    ctx.moveTo(0, top)
+    ctx.lineTo(w, top)
+    ctx.lineTo(w - foot, h)
+    ctx.lineTo(foot, h)
+    ctx.clip()
     ctx.drawImage(art, 0, top, w, h - top)
   } else ctx.drawImage(art, 0, 0, w, h)
 }

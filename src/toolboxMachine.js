@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { canvasTexture } from './materials.js'
 import { CODES } from './projects.js'
-import { GUM, snackOf, TUBE } from './toolboxArt.js'
+import { GUM, PAIL, snackOf, TUBE } from './toolboxArt.js'
 
 const TAU = Math.PI * 2
 
@@ -164,6 +164,22 @@ function makeSnack(p, mats) {
       put(box(sw, bare - end + 0.01, d * 0.6, x, 0, 0), body, sleeve + (bare - end) / 2 - 0.005)
       put(box(sw, end, d * 0.6, x, 0, 0), mats.paint(color, 0.45), sleeve + bare - end / 2)
     })
+  } else if (s.kind === 'pail') {
+    // a paper pail, narrower at the foot, with a wire handle standing up from its sides
+    const body = h * PAIL.body
+    const geo = new THREE.BoxGeometry(w, body, d, 1, 12, 1)
+    const pos = geo.attributes.position
+    for (let i = 0; i < pos.count; i++) {
+      const k = PAIL.foot + (1 - PAIL.foot) * (pos.getY(i) / body + 0.5)
+      pos.setX(i, pos.getX(i) * k)
+      pos.setZ(i, pos.getZ(i) * k)
+      if (geo.attributes.normal.getZ(i) > 0.5) geo.attributes.uv.setX(i, pos.getX(i) / w + 0.5) // printed flat: the taper trims the art, it doesn't squeeze it
+    }
+    geo.computeVertexNormals()
+    put(geo, [side, side, side, side, print, side], body / 2)
+    const r = w * 0.47
+    const rise = (h - body + 0.015) / r
+    put(new THREE.TorusGeometry(r, 0.003, 8, 40, Math.PI).scale(1, rise, 1), mats.paint(PAIL.wire, 0.35), body - 0.018)
   } else if (s.kind === 'tube') {
     const cap = h * TUBE.cap
     const [front, back] = tubeGeometry(w, d, cap, h)
@@ -398,7 +414,7 @@ export function buildMachine({ works, name, env = null, std = (o) => new THREE.M
     // a pack glows with its shelf's tube, on top of the light in the room
     const own = (o) => lit(row, std({ emissive: 0xffffff, emissiveIntensity: 0.42, ...o }))
     const mats = {
-      print: (map, kind) => own({ map, emissiveMap: map, roughness: { bag: 0.3, can: 0.28, box: 0.55, bar: 0.6, tube: 0.35, gum: 0.5 }[kind], envMapIntensity: kind === 'box' || kind === 'bar' || kind === 'gum' ? 0.35 : 0.8 }),
+      print: (map, kind) => own({ map, emissiveMap: map, roughness: { bag: 0.3, can: 0.28, box: 0.55, bar: 0.6, tube: 0.35, gum: 0.5, pail: 0.55 }[kind], envMapIntensity: kind === 'box' || kind === 'bar' || kind === 'gum' || kind === 'pail' ? 0.35 : 0.8 }),
       paint: (color, roughness = 0.5) => own({ color, emissive: color, roughness }),
       metal: own({ color: 0xc4c8ce, emissive: 0x777777, metalness: 0.9, roughness: 0.3 }),
       metalBoth: own({ color: 0xa4a8ae, emissive: 0x555555, metalness: 0.9, roughness: 0.35, side: THREE.DoubleSide }),

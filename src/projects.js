@@ -253,6 +253,19 @@ const works = [
     url: 'https://workly-id.vercel.app',
     github: 'StevenWidinata/workly',
   },
+  {
+    slug: 'ml',
+    wing: 'toolbox',
+    code: 'B3',
+    title: 'ML Study Room',
+    kicker: 'Private, needs a login',
+    year: 2026,
+    description:
+      'My study room for data science competitions. 91 lessons you can play with, twelve practice competitions with a scored submission box, and a lab where changing one setting shows how much of a score was luck. The site opens on its login page because it is my own; the recording shows the inside. In English and Bahasa Indonesia.',
+    tech: ['Next.js', 'TypeScript', 'Three.js', 'Python', 'Tailwind CSS'],
+    url: 'https://ml-ten-orcin.vercel.app',
+    github: 'StevenWidinata/ml',
+  },
 ]
 
 const order = (p) => {

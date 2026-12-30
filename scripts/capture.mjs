@@ -64,6 +64,18 @@ const STEPS = {
     await done
     await sleep(2000)
   },
+  async ml(page) {
+    // behind a login: pull the lamp's cord, sign in, and film the home page's scroll story
+    const { ML_DEMO_USERNAME: username, ML_DEMO_PASSWORD: password } = process.env
+    if (!username || !password) throw new Error('needs ML_DEMO_USERNAME and ML_DEMO_PASSWORD (and ML_CAPTURE_URL for a local copy)')
+    await page.getByRole('button', { name: /turn on the lamp/i }).press('Enter')
+    await page.fill('input[autocomplete=username]', username)
+    await page.fill('input[type=password]', password)
+    await page.keyboard.press('Enter')
+    await page.waitForURL((url) => url.pathname === '/', { timeout: 60000 })
+    await page.waitForLoadState('networkidle').catch(() => {})
+    await sleep(3000)
+  },
   async acel_academy(page) {
     // everything is behind a login; use the demo account from .env.local (never committed)
     const { ACEL_DEMO_EMAIL: email, ACEL_DEMO_PASSWORD: password } = process.env
@@ -204,12 +216,13 @@ async function captureOne(browser, project, ffmpeg) {
     recordVideo: { dir: tmp, size: VIEW },
   })
   const page = await context.newPage()
+  const url = process.env[`${project.slug.toUpperCase()}_CAPTURE_URL`] || project.url // a copy running on this computer
   const t0 = Date.now() // the recording starts with the page, which can take a while to open
   if (SETUP[project.slug]) await SETUP[project.slug](page)
   try {
-    await page.goto(project.url, { waitUntil: 'networkidle', timeout: 45000 })
+    await page.goto(url, { waitUntil: 'networkidle', timeout: 45000 })
   } catch {
-    await page.goto(project.url, { waitUntil: 'load', timeout: 45000 })
+    await page.goto(url, { waitUntil: 'load', timeout: 45000 })
   }
   await sleep(3500) // let intros/animations settle
   if (STEPS[project.slug]) await STEPS[project.slug](page)
