@@ -116,6 +116,26 @@
   text-wrap: balance;
 }
 
+@media (max-width: 720px) {
+  .arena__lede {
+    font-size: clamp(20px, 6.6vw, 26px); /* one line on every phone */
+  }
+}
+
+@media (max-width: 720px) and (max-height: 779px) {
+  .arena__note {
+    margin-top: 4px;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+}
+
+@media (max-width: 720px) and (max-height: 599px) {
+  .arena__note {
+    display: none; /* the folders need its room */
+  }
+}
+
 .arena.is-booting .arena__hero {
   animation: arena-settle 0.6s var(--a-ease) 1.3s both;
 }
@@ -169,6 +189,16 @@
 .arena__label strong {
   font: 400 26px/1 var(--a-pixel);
   color: var(--a-on-sky);
+}
+
+@media (max-width: 380px) {
+  .arena__label {
+    padding-inline: 5px;
+  }
+
+  .arena__label strong {
+    font-size: 22px;
+  }
 }
 
 .arena__icon:hover .arena__label,

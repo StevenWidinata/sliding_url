@@ -133,11 +133,12 @@ function planetTexture() {
   return t
 }
 
+/** x and y are shares of the screen; on a phone, a share of the width and one of layout()'s free bands. */
 const TOYS = [
-  { name: 'trophy', label: 'trophy', s: 5, x: 0.1, y: 0.27, phone: [0.13, 0.65], rest: 0.35 },
-  { name: 'ufo', label: 'visitor', s: 5, x: 0.9, y: 0.24, phone: [0.87, 0.65], rest: -0.35 },
-  { name: 'satellite', label: 'satellite', s: 4.4, x: 0.085, y: 0.63, phone: [0.17, 0.81], rest: 0.4, tip: 0.5 },
-  { name: 'gamepad', label: 'gamepad', s: 4.6, x: 0.915, y: 0.67, phone: [0.85, 0.81], rest: -0.4, tip: -0.2 },
+  { name: 'trophy', label: 'trophy', s: 5, x: 0.1, y: 0.27, phone: [0.11, 'above'], rest: 0.35 },
+  { name: 'ufo', label: 'visitor', s: 5, x: 0.9, y: 0.24, phone: [0.89, 'above'], rest: -0.35 },
+  { name: 'satellite', label: 'satellite', s: 4.4, x: 0.085, y: 0.63, phone: [0.5, 'above'], rest: 0.4, tip: 0.5 },
+  { name: 'gamepad', label: 'gamepad', s: 4.6, x: 0.915, y: 0.67, phone: [0.5, 'below'], rest: -0.4, tip: -0.2 },
   { name: 'coin', label: 'coin', s: 2.6, x: 0.8, y: 0.44, rest: -0.5 },
   { name: 'cursor', label: 'cursor', s: 4, x: 0.2, y: 0.46, rest: 0.3 },
   { name: 'crown', label: 'crown', s: 4, x: 0.93, y: 0.45, rest: -0.3, tip: 0.25 },
@@ -286,8 +287,8 @@ export function createArenaSky({ host, folders, tag, reducedMotion, lowPower, so
   })
   const glass = new THREE.MeshPhongMaterial({ color: 0xbfd0ff, transparent: true, opacity: 0.32, specular: 0xffffff, shininess: 120, depthWrite: false })
   const pets = [
-    { name: 'cat', at: 0.36, phone: 0.27 },
-    { name: 'dog', at: 0.62, phone: 0.73 },
+    { name: 'cat', at: 0.31, phone: 0.27 },
+    { name: 'dog', at: 0.69, phone: 0.73 },
   ].map((p) => {
     const g = new THREE.Group()
     const frames = [block(`${p.name}1`, 5), block(`${p.name}2`, 5)]
@@ -391,8 +392,9 @@ export function createArenaSky({ host, folders, tag, reducedMotion, lowPower, so
       b.rest[1] = b.home.x < -20 ? 0.3 : b.home.x > 20 ? -0.3 : 0.16 // turned toward the middle
     }
     for (const b of toys) {
-      const [px, py] = L.phone ? b.toy.phone || [] : [b.toy.x, b.toy.y]
-      b.away = px === undefined // no room for this one on a phone
+      const [px, band] = L.phone ? b.toy.phone || [] : [b.toy.x]
+      const py = L.phone ? L.bands[band] / H : b.toy.y
+      b.away = px === undefined || (L.phone && !L.bands[band]) // no room for this one on a phone
       b.obj.visible = !b.away
       b.s = b.toy.s * (L.phone ? 0.62 : clamp(H / 900, 0.7, 1))
       const g = sprite(b.toy.name)

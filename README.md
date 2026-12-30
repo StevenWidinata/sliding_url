@@ -2,7 +2,7 @@
 
 ![The foyer at night: the Studio's doorway in the middle, the Arena's cobalt pixel door on the right, the Toolbox's red vending machine on the left, and beyond it a marble statue carrying a TV in front of a window onto a moonlit sea](docs/foyer.jpg)
 
-![The Arena: the word written in thick 3D letters with a rocket circling it, three pixel folders floating over a small planet with a cat and a dog in space helmets](docs/arena.jpg)
+![The Arena: the word written in thick 3D letters with a rocket circling it, four pixel folders floating over a small planet with a cat and a dog in space helmets](docs/arena.jpg)
 
 ![The Toolbox: a box of Recallzy flashcard biscuits held up in front of the vending machine, with the project's page beside it](docs/toolbox.jpg)
 

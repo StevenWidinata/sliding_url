@@ -203,6 +203,19 @@ const works = [
     github: 'moe-mj/acikiwir',
   },
   {
+    slug: 'ladybite',
+    wing: 'arena',
+    competition: 'Tech League 2026',
+    title: 'Ladybite',
+    kicker: 'Leftover bread, rescued',
+    year: 2026,
+    description:
+      'An app that helps small bakeries sell the bread left before closing, without cutting the price on the shelf. Staff photograph the display, AI counts what is left, and an agent called Pak Kum proposes a plan. Nothing goes live until the owner approves it, and buyers collect a surprise box with a QR code. Built for Tech League 2026 with a team.',
+    tech: ['Expo', 'React Native', 'TypeScript', 'Supabase', 'Gemini'],
+    url: 'https://ladybite.vercel.app',
+    github: 'StevenWidinata/ladybite',
+  },
+  {
     slug: 'divido',
     wing: 'toolbox',
     code: 'C1',

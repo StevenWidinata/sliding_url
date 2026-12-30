@@ -160,29 +160,35 @@ export const strokePath = (s) => `M${s[0]} ${s[1]}${Array.from({ length: (s.leng
 /** Everything's place on a w×h screen, in CSS pixels from the top left. */
 export function layout(w, h, n) {
   const phone = w <= 720
+  const short = phone && h < 780 // a small phone, or one with the browser's bars showing
   const bar = 64
-  const rim = Math.round(phone ? 92 : Math.min(128, h * 0.14)) // the planet's height at the middle
-  const wordW = phone ? w * 0.8 : Math.min(760, w * 0.62, h * 0.82)
+  const rim = Math.round(short && h < 600 ? 44 : short ? 60 : phone ? 92 : Math.min(128, h * 0.14)) // the planet's height at the middle
+  const wordW = phone ? Math.min(w * 0.8, h * 0.42) : Math.min(760, w * 0.62, h * 0.82)
   const s = wordW / WORD.w
   const wordH = (WORD.h + WORD.stroke) * s
-  const wordY = bar + (phone ? 28 : h * 0.035) + wordH / 2
-  const text = wordY + wordH / 2 + (phone ? 28 : h * 0.045)
-  const top = text + (phone ? 128 : 88)
+  const wordY = bar + (short ? 16 : phone ? 28 : h * 0.035) + wordH / 2
+  const text = wordY + wordH / 2 + (short ? 16 : phone ? 28 : h * 0.045)
+  const top = text + (short && h < 600 ? 38 : short ? 92 : phone ? 128 : 88)
   const bottom = h - rim - 60 // room for the names under the folders
   const room = Math.max(90, bottom - top)
-  const cols = Math.min(n, phone ? 2 : Math.max(3, Math.floor(w / 260)))
+  // a folder needs 180 px of width for its name; four that don't fit in a row stand two by two, not three and one
+  const most = phone ? 2 : Math.max(3, Math.floor((w * 0.8) / 180))
+  const cols = n === 4 && most === 3 ? 2 : Math.min(n, most)
   const rows = Math.ceil(n / cols)
   const label = 56
-  const px = Math.max(2, Math.min(phone ? (w * 0.36) / 36 : 5.6, ((room / rows - (rows > 1 ? label : 0)) * (phone ? 0.86 : 0.7)) / 30))
+  const px = Math.max(2, Math.min(phone ? (w * 0.36) / 36 : Math.min(5.6, (w * 0.8 * 0.8) / cols / 36), ((room / rows - (rows > 1 ? label : 0)) * (short ? 0.76 : phone ? 0.86 : 0.7)) / 30))
   const gapX = phone ? w * 0.46 : Math.min((w * 0.8) / cols, 36 * px * 1.75)
   const gapY = room / rows
+  const lift = rows > 1 ? label / 2 : Math.min(28, (room - 30 * px) / 2) // keeps the names above the cat and the dog
   const folders = Array.from({ length: n }, (_, i) => {
     const row = Math.floor(i / cols)
     const inRow = Math.min(cols, n - row * cols)
-    return { x: w / 2 + ((i % cols) - (inRow - 1) / 2) * gapX, y: top + gapY * (row + 0.5) - (rows > 1 ? label / 2 : 0) }
+    return { x: w / 2 + ((i % cols) - (inRow - 1) / 2) * gapX, y: top + gapY * (row + 0.5) - lift }
   })
   const R = Math.max(900, w * 0.95)
-  return { phone, bar, rim, R, word: { x: w / 2, y: wordY, w: wordW, h: wordH, s }, text, folders, px }
+  // the bands a phone keeps free of folders and names: under the text (when it's tall enough), and over the planet
+  const bands = { above: short ? null : text + 110, below: h - rim - 34 }
+  return { phone, bar, rim, R, word: { x: w / 2, y: wordY, w: wordW, h: wordH, s }, text, folders, px, bands }
 }
 
 /** A flat still of the Arena, for the monitor in the foyer. */
