@@ -76,7 +76,7 @@ const works = [
     kicker: '3D game in a living body',
     year: 2026,
     description:
-      'The download site for Lysogenic, a 3D exploration adventure where you play a germ inside a living body. Slip into cells, hide in them or burst them open, and spread from organ to organ before the body learns your shape. The page runs a live bloodstream behind it, and every download button switches on as its build ships.',
+      'The download site for Lysogenic, a 3D exploration adventure where you play a germ inside a living body. Slip into cells, hide in them or burst them open, and spread through seven organs, each with its own rules and boss, before the body learns your shape. The page runs a live bloodstream behind it, and every download button switches on as its build ships.',
     tech: ['Unity', 'C#', 'HTML', 'CSS', 'GSAP'],
     url: 'https://lysogenic.vercel.app',
     github: 'StevenWidinata/Lysogenic',
@@ -102,7 +102,7 @@ const works = [
     kicker: 'Learning for kids',
     year: 2026,
     description:
-      'An accessible learning playground for kids under 10. Kids answer quizzes by raising fingers in front of the camera (on-device AI), play memory games, and chat with Mewy the tutor.',
+      'An accessible learning playground for kids under 10. Kids answer quizzes by raising fingers in front of the camera (on-device AI), play memory games, and chat with Mewy the tutor. Built with a team.',
     tech: ['React', 'Express', 'MediaPipe', 'three.js'],
     url: 'https://mewing-academy-beta.vercel.app',
     github: 'StevenWidinata/Mewing-Academy',
@@ -154,7 +154,7 @@ const works = [
     kicker: 'Retro arcade hub',
     year: 2026,
     description:
-      'A hub of arcade browser games (Connect Four, 2048, chess and more) with a retro arcade UI and cheat-proof leaderboards: the server replays every move.',
+      'A hub of 17 arcade browser games (Connect Four, 2048, chess and more) with a retro arcade UI and cheat-proof leaderboards: the server replays every move.',
     tech: ['React', 'TypeScript', 'Rust', 'Axum', 'PostgreSQL'],
     url: 'https://zerosignal-three.vercel.app',
     github: 'StevenWidinata/ZeroSignal',
@@ -179,7 +179,7 @@ const works = [
     kicker: 'Online courses',
     year: 2026,
     description:
-      'A course platform with an AI tutor, Acel, that guides you with hints and questions instead of handing out answers. Highlight any confusing line to ask about it, render maths with LaTeX, and take "Challenge Me" quizzes. Built with a team.',
+      'A course platform with an AI tutor, Acel, that guides you with hints and questions instead of handing out answers. Highlight any confusing line to ask about it, render maths with LaTeX, and let "Quiz me" test you at the end of a lesson. Built with a team.',
     tech: ['React', 'NestJS', 'Prisma', 'MySQL', 'Gemini'],
     url: 'https://acel-academy.vercel.app',
     github: 'moe-mj/ureeka-general-member-project',
@@ -231,7 +231,7 @@ const works = [
     kicker: 'Split the bill from a photo',
     year: 2026,
     description:
-      'Take a photo of the receipt after a meal with friends and Divido works out who owes what, with tax, service and discounts included. Tap who ate which dish, fix any line it misread, then share a link where friends mark themselves as paid. In Bahasa Indonesia.',
+      'Take a photo of the receipt after a meal with friends and Divido works out who owes what, with tax, service and discounts included. Tap who ate which dish, fix any line it misread, then share a link where friends pick what they ate and mark themselves as paid. In Bahasa Indonesia.',
     tech: ['Next.js', 'TypeScript', 'Supabase', 'Tesseract.js', 'Tailwind CSS'],
     url: 'https://divido-iota.vercel.app',
     github: 'StevenWidinata/divido',
@@ -283,7 +283,7 @@ const works = [
     kicker: 'Private, needs a login',
     year: 2026,
     description:
-      'My study room for data science competitions. 91 lessons you can play with, twelve practice competitions with a scored submission box, and a lab where changing one setting shows how much of a score was luck. The site opens on its login page because it is my own; the recording shows the inside. In English and Bahasa Indonesia.',
+      'My study room for data science competitions. A map of ten areas, with a rhino as the guide, leads through 91 lessons that each start with a story and something to play with. Then come twelve practice competitions with a scored submission box, and a lab where changing one setting shows how much of a score was luck. The site opens on its login page because it is my own; the recording shows the inside. In English and Bahasa Indonesia.',
     tech: ['Next.js', 'TypeScript', 'Three.js', 'Python', 'Tailwind CSS'],
     url: 'https://ml-ten-orcin.vercel.app',
     github: 'StevenWidinata/ml',

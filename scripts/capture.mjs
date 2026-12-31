@@ -158,15 +158,23 @@ const CLIPS = {
     await page.mouse.move(640, 600)
   },
   async v_grade(page) {
-    // each semester floods the page with its colour, then squeezes out a few of its courses
-    for (const name of ['Semester 1', 'Semester 2', 'All']) {
-      await page.getByRole('button', { name, exact: true }).first().click()
-      await sleep(650)
-      for (let i = 0; i < 3; i++) {
-        await page.locator('button.tube').click()
-        await sleep(330)
-      }
+    // a semester floods the page with its colour and squeezes out a few of its courses,
+    // then two made-up scores and a target grade show what the rest has to be
+    await page.getByRole('button', { name: 'Semester 1', exact: true }).first().click()
+    await sleep(600)
+    for (let i = 0; i < 3; i++) {
+      await page.locator('button.tube').click()
+      await sleep(300)
     }
+    const course = page.locator('.course').first()
+    await course.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+    await sleep(1000)
+    const scores = course.locator('.score input')
+    await scores.nth(0).pressSequentially('92', { delay: 110 })
+    await sleep(200)
+    await scores.nth(1).pressSequentially('84', { delay: 110 })
+    await sleep(300)
+    await course.getByLabel('Aim for').selectOption('A')
   },
   async recallzy(page) {
     // lift the blue film off the notes, lay it back, then answer the sample question
