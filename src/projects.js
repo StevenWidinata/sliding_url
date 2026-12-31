@@ -257,7 +257,7 @@ const works = [
     kicker: 'College grade calculator',
     year: 2026,
     description:
-      'Type in each assignment, mid and final score, and Vgrade works out the grade for every course, the IPS for each semester and the IPK overall. Squeeze the toothpaste tube and your courses come out as pills you can drag, throw and click, and each semester floods the page with its own colour. Sign in to keep your scores on every device. Friends can be worked out too, and their scores are never saved.',
+      'Type in each assignment, mid and final score, and Vgrade works out the grade for every course, the IPS for each semester and the IPK overall. Add your own semesters and courses, or pick a grade and see what you need on the final. Squeeze the toothpaste tube and your courses come out as pills you can drag, throw and click, and each semester floods the page with its own colour. Sign in to keep your scores on every device. Friends can be worked out too, and their scores are never saved.',
     tech: ['React', 'TypeScript', 'Supabase', 'matter-js', 'Vite'],
     url: 'https://vgrade-one.vercel.app',
     github: 'StevenWidinata/v_grade',
