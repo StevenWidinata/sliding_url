@@ -206,24 +206,33 @@ function chocolate(ctx, w, h) {
 
 /** Vgrade: a tube of squeezy candy, its courses coming out as graded pills. Stands on its cap. */
 function tube(ctx, w, h) {
-  ctx.fillStyle = '#0b8a5b'
+  ctx.fillStyle = '#2f45ea'
   ctx.fillRect(0, 0, w, h)
+  // one stripe per semester, in the colours that flood Vgrade's page
+  const stripes = ['#5fe0a0', '#54d9ee', '#ffd12e']
+  stripes.forEach((color, i) => {
+    ctx.fillStyle = color
+    ctx.fillRect(0, h * TUBE.crimp + i * 19, w, 20)
+  })
   // the crimped end
-  ctx.fillStyle = '#087049'
+  ctx.fillStyle = '#2132c0'
   ctx.fillRect(0, 0, w, h * TUBE.crimp)
-  ctx.fillStyle = '#05482f'
+  ctx.fillStyle = '#101a6e'
   for (let i = 1; i < 4; i++) ctx.fillRect(0, h * TUBE.crimp * (i / 4) - 2, w, 5)
-  type(ctx, 'Vgrade', w / 2, 216, { size: 150, weight: 900, color: '#ffffff', align: 'center', maxW: w - 96 })
-  type(ctx, 'Squeezy grade candy', w / 2, 308, { size: 42, weight: 600, color: '#dcf5e8', align: 'center', maxW: w - 116 })
-  const pills = [['A', '#ffc02e', '#2b1d00', 178, 412, -0.12], ['B+', '#1d63d8', '#ffffff', 330, 470, 0.14], ['A-', '#ff8a2b', '#2e1300', 192, 548, 0.1]]
+  type(ctx, 'Vgrade', w / 2, 246, { size: 150, weight: 900, color: '#ffffff', align: 'center', maxW: w - 96 })
+  type(ctx, 'Squeezy grade candy', w / 2, 326, { size: 42, weight: 600, color: '#ffd12e', align: 'center', maxW: w - 116 })
+  const pills = [['A', '#ffd12e', '#14195c', 178, 424, -0.12], ['B+', '#d92b40', '#ffffff', 330, 480, 0.14], ['A-', '#ff9ccb', '#14195c', 192, 556, 0.1]]
   for (const [grade, fill, ink, x, y, turn] of pills) {
     ctx.save()
     ctx.translate(x, y)
     ctx.rotate(turn)
     round(ctx, -78, -36, 156, 80, 40)
-    ctx.fillStyle = '#05482f'
+    ctx.fillStyle = '#101a6e'
     ctx.fill()
     round(ctx, -78, -42, 156, 80, 40)
+    ctx.fillStyle = '#ffffff'
+    ctx.fill()
+    round(ctx, -72, -36, 144, 68, 34)
     ctx.fillStyle = fill
     ctx.fill()
     type(ctx, grade, 0, 18, { size: 60, weight: 800, color: ink, align: 'center' })
@@ -340,7 +349,7 @@ export const SNACKS = {
   lazy_devv: { kind: 'can', art: can, w: 1280, h: 960, size: [0.158, 0.372, 0.158], side: '#131316' },
   recallzy: { kind: 'box', art: biscuits, w: 512, h: 640, size: [0.288, 0.36, 0.08], side: '#5b21b6' },
   divido: { kind: 'bar', art: chocolate, w: 512, h: 640, size: [0.225, 0.36, 0.034], side: '#8fb5a9' },
-  v_grade: { kind: 'tube', art: tube, w: 512, h: 700, size: [0.23, 0.372, 0.13], side: '#0b8a5b' },
+  v_grade: { kind: 'tube', art: tube, w: 512, h: 700, size: [0.23, 0.372, 0.13], side: '#2f45ea' },
   workly: { kind: 'gum', art: gum, w: 512, h: 736, size: [0.2, 0.36, 0.05], side: '#a8285a' },
   ml: { kind: 'pail', art: pail, w: 512, h: 576, size: [0.27, 0.37, 0.17], side: '#fbf3e1' },
 }

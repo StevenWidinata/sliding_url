@@ -158,9 +158,14 @@ const CLIPS = {
     await page.mouse.move(640, 600)
   },
   async v_grade(page) {
-    for (let i = 0; i < 7; i++) {
-      await page.locator('button.tube').click()
-      await sleep(620)
+    // each semester floods the page with its colour, then squeezes out a few of its courses
+    for (const name of ['Semester 1', 'Semester 2', 'All']) {
+      await page.getByRole('button', { name, exact: true }).first().click()
+      await sleep(650)
+      for (let i = 0; i < 3; i++) {
+        await page.locator('button.tube').click()
+        await sleep(330)
+      }
     }
   },
   async divido(page) {
