@@ -79,13 +79,13 @@ export function createArena({ competitions, reducedMotion, lowPower = false, sou
           .join('')}
         <div class="menu__rule" role="separator"></div>
         <button class="menu__item" type="button" role="menuitem" data-desk tabindex="-1"><span>Show the desktop</span></button>
-        <button class="menu__item" type="button" role="menuitem" data-leave tabindex="-1"><span>Back to the Studio</span></button>
+        <button class="menu__item" type="button" role="menuitem" data-leave tabindex="-1"><span>Back to the entrance</span></button>
       </div>
       <header class="arena__task">
         <button class="task__btn task__start" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="arena-menu">${ICONS.arena}<span>arena</span></button>
         <ul class="task__wins" aria-label="Open windows"></ul>
         <time class="task__clock"></time>
-        <button class="task__btn task__leave" type="button" data-leave>Back to the Studio <kbd>Esc</kbd></button>
+        <button class="task__btn task__leave" type="button" data-leave>Back to the entrance <kbd>Esc</kbd></button>
       </header>
     </div>
   `
@@ -482,7 +482,8 @@ export function createArena({ competitions, reducedMotion, lowPower = false, sou
     else go()
   }
 
-  function close() {
+  /** `leaving`: the visitor walked out, rather than on to another room or a work in the hall. */
+  function close({ leaving = false } = {}) {
     if (!isOpen) return
     isOpen = false
     closeMenu(false)
@@ -505,7 +506,7 @@ export function createArena({ competitions, reducedMotion, lowPower = false, sou
       sky?.stop()
     }, reducedMotion ? 0 : 450)
     if (lastFocus && document.body.contains(lastFocus)) lastFocus.focus?.({ preventScroll: true })
-    onClose()
+    onClose(leaving)
   }
 
   // ---------- input ----------
@@ -513,7 +514,7 @@ export function createArena({ competitions, reducedMotion, lowPower = false, sou
     if (e.target.closest('.task__start')) return menuOpen() ? closeMenu() : openMenu()
     const fromMenu = e.target.closest('.menu')
     if (menuOpen()) closeMenu(false)
-    if (e.target.closest('[data-leave]')) return close()
+    if (e.target.closest('[data-leave]')) return close({ leaving: true })
     if (e.target.closest('[data-desk]')) {
       ;[...wins.values()].filter((w) => !w.min).forEach((w) => minimise(w, false))
       icons[0].focus({ preventScroll: true })
@@ -612,7 +613,7 @@ export function createArena({ competitions, reducedMotion, lowPower = false, sou
         if (menuOpen()) return closeMenu()
         const w = front()
         if (w) closeWindow(w.el.dataset.key)
-        else close()
+        else close({ leaving: true })
         return
       }
       const move = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]

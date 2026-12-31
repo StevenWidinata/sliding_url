@@ -706,6 +706,24 @@ export function createGallery({ container, projects, works = projects, manager, 
     return kl
   }
 
+  let leaving = null // the view is dipping on the way out to the foyer; called once you're there
+  /** Back to where the visit began, whatever was going on inside. */
+  function standOutside() {
+    intro.u = 0
+    intro.playing = false
+    sideEntry = null
+    offset = target = 0 // the way in ends at No. 01
+    down = null // let go of a drag
+    dragging = false
+    canvas.classList.remove('is-dragging')
+    velocity = 0
+    dolly = 0
+    dollyTween = null
+    arrivalWaiters = [] // whoever was walking to a work isn't any more
+    foyerHover = null
+    foyer.setHover(null)
+  }
+
   // works, lamps and light shafts the facade hides from the foyer: skipped until you walk in
   const behindWall = []
   {
@@ -854,7 +872,16 @@ export function createGallery({ container, projects, works = projects, manager, 
     }
     camera.position.copy(camPos)
     camera.lookAt(camLook)
-    if (veilFade) {
+    if (leaving) {
+      veil = Math.min(1, veil + rawDt / 0.4)
+      if (veil === 1) {
+        const arrive = leaving
+        leaving = null
+        standOutside() // seen from the next frame on
+        veilFade = true
+        arrive()
+      }
+    } else if (veilFade) {
       veil = Math.max(0, veil - rawDt / 0.6)
       if (veil === 0) {
         veilFade = false
@@ -1036,6 +1063,10 @@ export function createGallery({ container, projects, works = projects, manager, 
     next: () => goTo(1),
     prev: () => goTo(-1),
     goToProject,
+    /** Free to walk about: nothing is open over the hall, and no walk in or out is under way. */
+    get interactive() {
+      return interactive
+    },
     setInteractive(v) {
       interactive = v
       if (!v) {
@@ -1142,6 +1173,18 @@ export function createGallery({ container, projects, works = projects, manager, 
         to: door.localToWorld(new THREE.Vector3(0, EYE, 0.4)),
         lookTo: door.localToWorld(new THREE.Vector3(0, EYE + 0.15, -6)),
       }
+    },
+    /** Go back out to the foyer: the view dips and you're there. `cut`: at once, behind a page that hides it. */
+    toFoyer({ cut = false } = {}) {
+      if (cut || reducedMotion) {
+        standOutside()
+        veil = 0
+        veilFade = false
+        veilColor = null
+        return Promise.resolve()
+      }
+      veilColor = '#0b0a0c' // the night outside
+      return new Promise((done) => (leaving = done))
     },
     /** Fade back in from a held dip (after a side door that doesn't lead into the hall). */
     reveal() {

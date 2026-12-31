@@ -422,7 +422,9 @@ export function createIndexView({ projects, competitions = [], toolboxWorks = []
     if (e.target.closest('.index__close')) close()
   })
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && isOpen && !getDetail().isOpen) close()
+    if (e.key !== 'Escape' || !isOpen || standalone || getDetail().isOpen) return
+    e.preventDefault() // this press only puts the map away; the next one leaves the hall
+    close()
   })
 
   if (standalone) open()

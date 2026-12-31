@@ -32,7 +32,8 @@ const theme = createTheme()
 const manager = new THREE.LoadingManager()
 const audio = createAudio()
 const enterHooks = [() => audio.start()]
-let entered = false
+let entered = false // has been in, so there's sound to mute
+let inside = false // past the entrance now
 let enter = () => {}
 // the wing doors in the foyer become clickable once the entrance is ready
 let introReady = false
@@ -69,7 +70,9 @@ const intro = createIntro({
 function galleryStub() {
   return {
     current: -1,
+    interactive: true,
     on() {},
+    toFoyer: async () => {},
     start() {},
     setTheme() {},
     setInteractive() {},
@@ -147,7 +150,8 @@ async function boot() {
     lowPower,
     sound: (kind) => audio.blip(kind),
     onOpen: () => gallery.setCovered?.(true, id), // it fills the screen, so the hall can stop drawing
-    onClose: () => {
+    onClose: (leaving) => {
+      if (leaving) return backToEntrance({ cut: true })
       if (!hasWebGL) return
       gallery.setCovered(false, id)
       if (Object.values(rooms).some((r) => r.isOpen)) return // straight on to the other room
@@ -158,6 +162,17 @@ async function boot() {
       hud.setVisible(true)
     },
   })
+  /** Out of whichever room this is, to the foyer where the visit began. `cut`: a room still hides the view. */
+  const backToEntrance = async ({ cut = false } = {}) => {
+    inside = false
+    gallery.setInteractive(false)
+    hud.setVisible(false)
+    await gallery.toFoyer({ cut })
+    for (const id in ROOMS) gallery.setCovered?.(false, id)
+    gallery.setFoyerPickable(true)
+    intro.show()
+    warmRooms() // whichever weren't built before the first visit
+  }
   const rooms = {
     arena: createArena({ competitions, ...roomOptions('arena') }),
     toolbox: createToolbox({ works: toolboxWorks, wing: WINGS.find((w) => w.id === 'toolbox'), ...roomOptions('toolbox') }),
@@ -193,7 +208,7 @@ async function boot() {
   const palette = createPalette({
     projects: allWorks,
     onPick: async (i) => {
-      if (!entered) return
+      if (!inside) return
       const p = allWorks[i]
       const room = roomOf(p.slug)
       if (room) return openRoom(room, p.slug)
@@ -293,13 +308,20 @@ async function boot() {
   }
   syncSound(audio.muted)
   audio.onChange(syncSound)
-  gallery.on('center', () => entered && audio.tick())
+  gallery.on('center', () => inside && audio.tick())
   detail.on('open', () => audio.chime(true))
   detail.on('close', () => audio.chime(false))
   window.addEventListener('keydown', (e) => {
     if (e.key.toLowerCase() !== 'm' || e.ctrlKey || e.metaKey || e.altKey) return
     if (e.target instanceof HTMLElement && e.target.closest('input, textarea')) return
     if (entered) audio.toggle()
+  })
+
+  // Esc in the hall goes back out to the entrance. The rooms answer their own Esc, and anything open
+  // over the hall (a work, the index, search) takes the press first.
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || e.repeat) return
+    if (inside && gallery.interactive && !detail.isOpen) backToEntrance()
   })
 
   // phones: tilt to look around (iOS asks permission on the Enter tap)
@@ -316,8 +338,8 @@ async function boot() {
     if (!hasWebGL || lowPower) return
     for (const id of linkedRoom === 'arena' ? ['arena', 'toolbox'] : ['toolbox', 'arena']) {
       do await new Promise((r) => setTimeout(r, 700))
-      while (!entered && performance.now() - moved < 500)
-      if (entered) return
+      while (!inside && performance.now() - moved < 500)
+      if (inside) return
       await rooms[id].prepare()
     }
   }
@@ -329,7 +351,7 @@ async function boot() {
   gallery.start()
 
   enter = (wing = null) => {
-    entered = true
+    entered = inside = true
     gallery.setFoyerPickable(false)
     enterHooks.forEach((fn) => fn())
     // a link into a room (or to one of its works) goes in through that room's door

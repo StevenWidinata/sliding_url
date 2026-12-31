@@ -18,6 +18,10 @@
   transition: background-color 1.2s var(--ease);
 }
 
+.intro:focus {
+  outline: none; /* only a landing place for the focus; the buttons in it show their own */
+}
+
 /* once the foyer is drawing, only a low vignette stays, to keep the button readable */
 .intro.has-scene {
   background-color: transparent;

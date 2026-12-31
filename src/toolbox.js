@@ -53,7 +53,7 @@ export function createToolbox({ works, wing, reducedMotion, lowPower = false, so
       </div>
     </div>
     <article class="pack" aria-labelledby="pack-title" hidden></article>
-    <button class="toolbox__leave" type="button">Back to the Studio <kbd>Esc</kbd></button>
+    <button class="toolbox__leave" type="button">Back to the entrance <kbd>Esc</kbd></button>
   `
   document.body.appendChild(root)
   const $ = (s) => root.querySelector(s)
@@ -263,7 +263,8 @@ export function createToolbox({ works, wing, reducedMotion, lowPower = false, so
     if (first) root.focus({ preventScroll: true }) // the arrow keys and Tab go to the slots from here
   }
 
-  function close() {
+  /** `leaving`: the visitor walked out, rather than on to another room or a work in the hall. */
+  function close({ leaving = false } = {}) {
     if (!isOpen) return
     if (current >= 0) putBack(false)
     isOpen = false
@@ -276,12 +277,12 @@ export function createToolbox({ works, wing, reducedMotion, lowPower = false, so
       scene?.stop()
     }, reducedMotion ? 0 : 400)
     if (lastFocus && document.body.contains(lastFocus)) lastFocus.focus?.({ preventScroll: true })
-    onClose()
+    onClose(leaving)
   }
 
   // ---------- input ----------
   root.addEventListener('click', (e) => {
-    if (e.target.closest('.toolbox__leave')) return close()
+    if (e.target.closest('.toolbox__leave')) return close({ leaving: true })
     if (e.target.closest('.pack__close')) return putBack()
     const play = e.target.closest('.pack__play')
     if (play) {
@@ -317,7 +318,7 @@ export function createToolbox({ works, wing, reducedMotion, lowPower = false, so
         e.preventDefault()
         e.stopImmediatePropagation()
         if (current >= 0) putBack()
-        else close()
+        else close({ leaving: true })
         return
       }
       const plain = !e.ctrlKey && !e.metaKey && !e.altKey
