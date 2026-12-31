@@ -4,6 +4,7 @@
 // `wing` is one of the ids in WINGS below. Studio works hang in the 3D hall; Arena works are files
 // on the Arena's desktop, in a folder per `competition` (required for them); Toolbox works are snacks
 // in its vending machine, each at its own `code` (A1 to C3, required for them).
+// `mascot` (Studio only) is the one who stands beside the work in the hall, from CAST in mascots.js.
 
 /** The wings, each behind its own door in the foyer. `about` is the line under the name; `tint` is its colour. */
 export const WINGS = [
@@ -44,6 +45,7 @@ const works = [
   {
     slug: 'glitch_type',
     wing: 'studio',
+    mascot: 'shift',
     title: 'Glitch Type',
     kicker: 'Typing arcade',
     year: 2026,
@@ -69,6 +71,7 @@ const works = [
   {
     slug: 'lysogenic',
     wing: 'studio',
+    mascot: 'lyso',
     title: 'Lysogenic',
     kicker: '3D game in a living body',
     year: 2026,
@@ -94,6 +97,7 @@ const works = [
   {
     slug: 'mewing_academy',
     wing: 'studio',
+    mascot: 'mewy',
     title: 'Mewing Academy',
     kicker: 'Learning for kids',
     year: 2026,
@@ -119,6 +123,7 @@ const works = [
   {
     slug: 'sketchy',
     wing: 'studio',
+    mascot: 'raccoon',
     title: 'Sketchy',
     kicker: 'Multiplayer drawing game',
     year: 2026,
@@ -131,6 +136,7 @@ const works = [
   {
     slug: 'xentinel',
     wing: 'studio',
+    mascot: 'pip',
     title: 'Xentinel',
     kicker: 'Brain battle games',
     year: 2026,
@@ -143,6 +149,7 @@ const works = [
   {
     slug: 'zero_signal',
     wing: 'studio',
+    mascot: 'ping',
     title: 'Zero Signal',
     kicker: 'Retro arcade hub',
     year: 2026,
@@ -180,6 +187,7 @@ const works = [
   {
     slug: 'streak_saver',
     wing: 'studio',
+    mascot: 'reelo',
     title: 'Reelo',
     kicker: 'Android app',
     year: 2026,
@@ -231,6 +239,7 @@ const works = [
   {
     slug: 'trasher',
     wing: 'studio',
+    mascot: 'whiff',
     title: 'Trasher',
     kicker: 'Garbage sorting station',
     year: 2026,

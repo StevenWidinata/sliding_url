@@ -309,6 +309,7 @@ async function boot() {
   syncSound(audio.muted)
   audio.onChange(syncSound)
   gallery.on('center', () => inside && audio.tick())
+  gallery.on('mascot', () => audio.blip('pet'))
   detail.on('open', () => audio.chime(true))
   detail.on('close', () => audio.chime(false))
   window.addEventListener('keydown', (e) => {

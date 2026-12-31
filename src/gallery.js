@@ -10,6 +10,7 @@ import { createFoyer } from './foyer.js'
 import { UNREFLECTED } from './merge.js'
 import { createMirror } from './mirror.js'
 import { createArchways } from './archways.js'
+import { createMascots } from './mascots.js'
 import { WINGS } from './projects.js'
 
 const TAU = Math.PI * 2
@@ -36,12 +37,12 @@ const FOYER_DEPTH = 12.6 // how far outside the door the visitor waits
 export const PALETTES = {
   light: {
     bg: '#c9d6d6', wall: '#6b908d', floor: '#dedad1', stone: '#f0ece3', props: '#ffffff', iron: '#49575a', sun: '#fff0d2',
-    brass: '#bd9648', mat: '#f6f3ec', bevel: '#e3dccf', panel: '#5c827f', groove: '#c3a058', guide: '#c39a4e',
+    brass: '#bd9648', cast: '#ffffff', mat: '#f6f3ec', bevel: '#e3dccf', panel: '#5c827f', groove: '#c3a058', guide: '#c39a4e',
     tint: 0.03, shadow: 0.3, pool: 0.3, shaft: 0.05, dust: 0.16, floorOverlay: 0.78, patch: 0.34, day: 1, fogNear: 13, fogFar: 60,
   },
   dark: {
     bg: '#0a1322', wall: '#1d3650', floor: '#5b6b82', stone: '#62718a', props: '#76839a', iron: '#0c121c', sun: '#8fb4f2',
-    brass: '#b58c46', mat: '#d9d3c7', bevel: '#b8b0a2', panel: '#1a3048', groove: '#8f6f38', guide: '#d9b680',
+    brass: '#b58c46', cast: '#c9d0e0', mat: '#d9d3c7', bevel: '#b8b0a2', panel: '#1a3048', groove: '#8f6f38', guide: '#d9b680',
     tint: 0.04, shadow: 0.5, pool: 0.75, shaft: 0.2, dust: 0.6, floorOverlay: 0.66, patch: 0.2, day: 0, fogNear: 9, fogFar: 44,
   },
 }
@@ -75,7 +76,7 @@ export function createGallery({ container, projects, works = projects, manager, 
   const PATH_R = RC // the visitor walks down the middle of the hall
   const THETA_DOOR = 0 // opposite the first work (inner wall), between two outer works
 
-  const listeners = { center: [], open: [], interact: [], foyerPick: [], through: [], arrived: [] }
+  const listeners = { center: [], open: [], interact: [], foyerPick: [], through: [], arrived: [], mascot: [] }
   const emit = (type, ...args) => listeners[type].forEach((fn) => fn(...args))
 
   // ---------- renderer / scene ----------
@@ -194,6 +195,13 @@ export function createGallery({ container, projects, works = projects, manager, 
   const PANEL_Y0 = 0.55
   const PANEL_H = RAIL_Y - 0.12 - PANEL_Y0
 
+  // the works' own mascots, on the floor just past each frame
+  const mascots = createMascots({ manager, shadowMap, wireMat: brassMat, barY: hall.bar.y, reducedMotion })
+  const MASCOT_PAST = OUT_W / 2 + 0.75
+  // how far from the wall: the inner one curves away, so there they stand further out to clear the frame
+  // (right under the first iron bar of the roof, which Ping's trapeze hangs from)
+  const MASCOT_OUT = { inner: hall.bar.fromWall, outer: 0.85 }
+
   const v1 = new THREE.Vector3()
   const v2 = new THREE.Vector3()
   const v3 = new THREE.Vector3()
@@ -262,6 +270,12 @@ export function createGallery({ container, projects, works = projects, manager, 
       hitTargets.push(m)
     }
     parts.push(wall, g)
+    if (projects[pi].mascot) {
+      const r = inner ? wallR + MASCOT_OUT.inner : wallR - MASCOT_OUT.outer
+      const m = mascots.add(projects[pi].mascot, s, onRing(r, th + (MASCOT_PAST + (mascots.hangs(projects[pi].mascot) ? 0.35 : 0)) / r, 0, v1))
+      scene.add(m)
+      parts.push(m)
+    }
     slots.push({ s, pi, inner, group: g, art, poster, face, hover: 0 })
   }
 
@@ -366,7 +380,7 @@ export function createGallery({ container, projects, works = projects, manager, 
   document.body.appendChild(tipEl)
 
   // ---------- theme (cross-fades between palettes) ----------
-  const COLOR_KEYS = ['bg', 'wall', 'floor', 'stone', 'props', 'iron', 'sun', 'guide', 'brass', 'mat', 'bevel', 'panel', 'groove']
+  const COLOR_KEYS = ['bg', 'wall', 'floor', 'stone', 'props', 'iron', 'sun', 'guide', 'brass', 'cast', 'mat', 'bevel', 'panel', 'groove']
   const NUM_KEYS = ['tint', 'shadow', 'pool', 'shaft', 'dust', 'floorOverlay', 'patch', 'day', 'fogNear', 'fogFar']
   const cur = { c: {}, n: {} }
   COLOR_KEYS.forEach((k) => (cur.c[k] = new THREE.Color(PALETTES.light[k])))
@@ -398,6 +412,7 @@ export function createGallery({ container, projects, works = projects, manager, 
     grooveBackMat.color.copy(c.groove)
     guideMat.color.copy(c.guide)
     shadowMat.opacity = n.shadow
+    mascots.setPalette(c.cast, n.shadow * 1.3)
     poolMat.opacity = n.pool
     poolMat.visible = n.pool > 0.01
     dustMat.opacity = n.dust
@@ -484,6 +499,7 @@ export function createGallery({ container, projects, works = projects, manager, 
   let dragging = false
   let currentPi = -1
   let hovered = -1
+  let hoveredMascot = -1 // the slot of the mascot under the pointer
   let arrivalWaiters = []
 
   const nearestSlotDelta = (slot) => {
@@ -524,12 +540,31 @@ export function createGallery({ container, projects, works = projects, manager, 
   // ---------- input ----------
   const raycaster = new THREE.Raycaster()
   const ndc = new THREE.Vector2()
+  const hallTargets = [...hitTargets, ...mascots.hitTargets]
+  /** What's under the pointer: a work's { slot }, or { slot, mascot } for the mascot beside it. */
   function pick(clientX, clientY) {
     const rect = canvas.getBoundingClientRect()
     ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1)
     raycaster.setFromCamera(ndc, camera)
-    const hit = raycaster.intersectObjects(hitTargets, false)[0]
-    return hit && hit.distance < 30 ? hit.object.userData.slot : -1
+    const hit = raycaster.intersectObjects(hallTargets, false).find((h) => slots[h.object.userData.slot].group.visible)
+    return hit && hit.distance < 30 ? hit.object.userData : null
+  }
+  function showTip(label, clientX, clientY) {
+    tipEl.hidden = !label
+    if (!label) return
+    tipEl.replaceChildren(Object.assign(document.createElement('strong'), { textContent: label.title }), Object.assign(document.createElement('span'), { textContent: label.sub }))
+    moveTip(clientX, clientY)
+  }
+  const moveTip = (x, y) => (tipEl.style.translate = `${Math.round(x + 16)}px ${Math.round(y + 18)}px`)
+  /** Point at something in the hall (null for nothing). */
+  function setHover(hit, clientX, clientY) {
+    const mascot = hit?.mascot ? hit.slot : -1
+    if (mascot !== hoveredMascot) {
+      hoveredMascot = mascot
+      showTip(hit?.mascot && mascots.labelOf(hit.mascot), clientX, clientY)
+    } else if (mascot >= 0) moveTip(clientX, clientY)
+    hovered = hit && !hit.mascot ? hit.slot : -1
+    canvas.style.cursor = hit ? 'pointer' : ''
   }
 
   // in the foyer, before entering: each wing's door, and each work on the centerpiece, can be pointed at and picked
@@ -550,12 +585,9 @@ export function createGallery({ container, projects, works = projects, manager, 
       foyer.setHover(foyerHover)
       canvas.style.cursor = hit ? 'pointer' : ''
       const label = hit && foyer.labelOf(hit)
-      tipEl.hidden = !label
-      if (label) {
-        tipEl.replaceChildren(Object.assign(document.createElement('strong'), { textContent: label.title }), Object.assign(document.createElement('span'), { textContent: label.sub }))
-      }
+      showTip(label, clientX, clientY)
     }
-    if (!tipEl.hidden && clientX !== undefined) tipEl.style.translate = `${Math.round(clientX + 16)}px ${Math.round(clientY + 18)}px`
+    if (!tipEl.hidden && clientX !== undefined) moveTip(clientX, clientY)
   }
   canvas.addEventListener('click', (e) => {
     if (!inFoyer()) return
@@ -594,6 +626,7 @@ export function createGallery({ container, projects, works = projects, manager, 
         dragging = true
         down.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
         canvas.classList.add('is-dragging')
+        setHover(null)
         emit('interact')
       }
       if (dragging) {
@@ -611,11 +644,7 @@ export function createGallery({ container, projects, works = projects, manager, 
     }
     if (inFoyer()) return setFoyerHover(pickFoyer(e.clientX, e.clientY), e.clientX, e.clientY)
     if (!interactive) return
-    const s = pick(e.clientX, e.clientY)
-    if (s !== hovered) {
-      hovered = s
-      canvas.style.cursor = s >= 0 ? 'pointer' : ''
-    }
+    setHover(pick(e.clientX, e.clientY), e.clientX, e.clientY)
   })
   const endDrag = (e) => {
     if (!down) return
@@ -626,10 +655,13 @@ export function createGallery({ container, projects, works = projects, manager, 
     if (wasDrag) {
       target = Math.round(target + THREE.MathUtils.clamp(velocity * 0.22, -4, 4))
     } else if (e.type === 'pointerup' && quick) {
-      const s = pick(e.clientX, e.clientY)
-      if (s >= 0) {
-        const d = nearestSlotDelta(s)
-        if (d === 0) emit('open', slots[s].pi)
+      const hit = pick(e.clientX, e.clientY)
+      if (hit?.mascot) {
+        mascots.poke(hit.slot)
+        emit('mascot', hit.mascot)
+      } else if (hit) {
+        const d = nearestSlotDelta(hit.slot)
+        if (d === 0) emit('open', slots[hit.slot].pi)
         else goTo(d - (Math.round(target) - Math.round(offset)))
       }
     }
@@ -639,10 +671,7 @@ export function createGallery({ container, projects, works = projects, manager, 
   canvas.addEventListener('pointercancel', endDrag)
   canvas.addEventListener('pointerleave', () => {
     if (inFoyer()) setFoyerHover(null)
-    if (!down) {
-      hovered = -1
-      canvas.style.cursor = ''
-    }
+    else if (!down) setHover(null)
   })
 
   window.addEventListener('keydown', (e) => {
@@ -898,6 +927,9 @@ export function createGallery({ container, projects, works = projects, manager, 
     camera.rotateX(tilt.pitch * free)
 
     if (!drawing) return
+    // you've walked up to a work once you've all but stopped in front of it
+    const standing = intro.u === 1 && !dragging && Math.abs(target - offset) < 0.12 && target === Math.round(target)
+    mascots.update(rawDt, time, camera, standing ? centerSlot : -1, interactive ? hoveredMascot : -1)
     // light shafts fade as you walk through them
     for (const p of shafts) {
       p.material.opacity = cur.n.shaft * smooth(1.2, 6, p.position.distanceTo(camPos))
@@ -1069,10 +1101,7 @@ export function createGallery({ container, projects, works = projects, manager, 
     },
     setInteractive(v) {
       interactive = v
-      if (!v) {
-        hovered = -1
-        canvas.style.cursor = ''
-      }
+      if (!v) setHover(null)
     },
     /** Let the works on the foyer wall be pointed at and clicked (once the entrance is ready). */
     setFoyerPickable(v) {

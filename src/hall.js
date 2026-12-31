@@ -295,7 +295,8 @@ export function createHall({ scene, RI, RO, slots, step, doorGap, shadowMap }) {
   })
   add(new THREE.LatheGeometry(glassPts, 300), sky)
   const bars = []
-  for (const a of [0.28, 0.39, 0.5, 0.61, 0.72]) {
+  const BARS = [0.28, 0.39, 0.5, 0.61, 0.72]
+  for (const a of BARS) {
     const [d, y] = arc(a)
     bars.push(new THREE.TorusGeometry(RI + d, a === 0.5 ? 0.045 : 0.022, 4, 360).rotateX(Math.PI / 2).translate(0, y - 0.03, 0))
   }
@@ -392,6 +393,8 @@ export function createHall({ scene, RI, RO, slots, step, doorGap, shadowMap }) {
   add(mergeGeometries(shadows), shadowMat).renderOrder = 1
 
   return {
+    /** The roof's first iron bar, over the inner side of the hall. */
+    bar: { fromWall: arc(BARS[0])[0], y: arc(BARS[0])[1] - 0.03 },
     floorGeo,
     floorTexture,
     stone,
