@@ -168,6 +168,30 @@ const CLIPS = {
       }
     }
   },
+  async recallzy(page) {
+    // lift the blue film off the notes, lay it back, then answer the sample question
+    const grip = await page.getByRole('slider').boundingBox()
+    const x = grip.x + grip.width / 2
+    const y = grip.y + grip.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    const drag = async (from, to, ms) => {
+      const start = Date.now()
+      for (let t = 0; t < 1; ) {
+        t = Math.min(1, (Date.now() - start) / ms)
+        await page.mouse.move(x, y + from + (to - from) * (0.5 - Math.cos(Math.PI * t) / 2))
+        await sleep(12)
+      }
+    }
+    await drag(0, 250, 1300)
+    await sleep(300)
+    await drag(250, 0, 900)
+    await page.mouse.up()
+    const answer = page.getByRole('button', { name: 'Amygdala' })
+    await answer.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+    await sleep(1100)
+    await answer.click()
+  },
   async divido(page) {
     // light up what each friend ate, ending on the one the page starts with
     for (const name of ['Dini', 'Sasa', 'Bima', 'Raka']) {

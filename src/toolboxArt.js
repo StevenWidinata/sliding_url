@@ -157,16 +157,23 @@ function biscuit(ctx, x, y, w, h, turn, letter) {
   ctx.restore()
 }
 
-/** Recallzy: a box of flashcard biscuits, a question and its answer. */
+/** Recallzy: a box of flashcard biscuits, the answer still under a sheet of blue study film. */
 function biscuits(ctx, w, h) {
-  ctx.fillStyle = '#f8f7fd'
+  ctx.fillStyle = '#f5f7fa'
   ctx.fillRect(0, 0, w, h)
-  ctx.fillStyle = '#6d28d9'
+  ctx.fillStyle = '#2347d6'
   ctx.fillRect(0, 0, w, h * 0.36)
   type(ctx, 'Recallzy', 36, 146, { size: 124, weight: 800, color: '#ffffff', maxW: w - 72 })
-  type(ctx, 'Flashcard biscuits', 38, 202, { size: 42, weight: 600, color: '#e9ddff', maxW: w - 76 })
+  type(ctx, 'Flashcard biscuits', 38, 202, { size: 42, weight: 600, color: '#ffe45c', maxW: w - 76 })
   biscuit(ctx, w * 0.33, h * 0.63, 176, 232, -0.16, 'Q')
   biscuit(ctx, w * 0.66, h * 0.66, 176, 232, 0.12, 'A')
+  ctx.save()
+  ctx.translate(w * 0.49, h * 0.36)
+  ctx.rotate(-0.05)
+  ctx.globalAlpha = 0.8
+  ctx.fillStyle = '#6a87f8'
+  ctx.fillRect(0, 34, w, h)
+  ctx.restore()
 }
 
 /** Divido: the paper sleeve of a chocolate bar, its label torn off like a receipt. */
@@ -347,7 +354,7 @@ function plain(ctx, w, h, p) {
 export const SNACKS = {
   gaming_devv: { kind: 'bag', art: gummies, w: 512, h: 640, size: [0.3, 0.37, 0.09], side: '#1731ad' },
   lazy_devv: { kind: 'can', art: can, w: 1280, h: 960, size: [0.158, 0.372, 0.158], side: '#131316' },
-  recallzy: { kind: 'box', art: biscuits, w: 512, h: 640, size: [0.288, 0.36, 0.08], side: '#5b21b6' },
+  recallzy: { kind: 'box', art: biscuits, w: 512, h: 640, size: [0.288, 0.36, 0.08], side: '#1c3ab4' },
   divido: { kind: 'bar', art: chocolate, w: 512, h: 640, size: [0.225, 0.36, 0.034], side: '#8fb5a9' },
   v_grade: { kind: 'tube', art: tube, w: 512, h: 700, size: [0.23, 0.372, 0.13], side: '#2f45ea' },
   workly: { kind: 'gum', art: gum, w: 512, h: 736, size: [0.2, 0.36, 0.05], side: '#a8285a' },
